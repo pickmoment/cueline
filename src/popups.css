@@ -1,0 +1,173 @@
+:root {
+  --popup-bg: #1b2b23;
+  --popup-surface: #243a2e;
+  --popup-inset: #13231b;
+  --popup-text: #c3d2c5;
+  --popup-title: #edf0df;
+  --popup-muted: #a2b5a7;
+  --popup-border: #465d4b;
+}
+.modal { background: var(--popup-bg); border-color: var(--popup-border); color: var(--popup-text); color-scheme: dark; box-shadow: 0 20px 100px #0008; scrollbar-color: #536953 var(--popup-bg); }
+.modal::backdrop { background: #07110cbb; backdrop-filter: blur(5px); }
+.modal-head { position: sticky; top: -24px; z-index: 5; margin: -24px -24px 20px; padding: 12px 16px 12px 24px; background: var(--popup-bg); border-bottom: 1px solid var(--popup-border); }
+.modal-head h2 { color: var(--popup-title); font-weight: 600; }
+.modal .icon-button { color: var(--popup-muted); }
+.modal .icon-button:hover { background: var(--popup-surface); }
+.modal .text-input { background: var(--popup-inset); border-color: var(--popup-border); color: var(--popup-title); font-size: 16px; min-height: 46px; }
+.modal .primary-button { color: #243425; background: var(--accent); min-height: 46px; font-size: 14px; font-weight: 600; }
+.modal .primary-button:hover { background: #f4e4b8; }
+.modal .modal-intro { color: var(--popup-muted); font-size: 13px; }
+.modal h3, .modal h4, .modal strong { color: var(--popup-title); }
+.modal .saved-list { margin-top: 12px; }
+.modal .saved-item { border-color: var(--popup-border); min-height: 72px; }
+.modal .saved-item strong { font-size: 14px; }
+.modal .saved-item small { color: var(--popup-muted); font-size: 12px; }
+.modal .saved-item svg { color: var(--popup-muted); }
+.modal .saved-item>button:first-child { min-height: 44px; }
+.modal .delete-shot:hover { color: #f0aca2; background: #6e3b3733; }
+.modal .saved-empty { color: var(--popup-muted); }
+.modal .saved-empty h3 { color: var(--popup-title); }
+.modal .saved-empty p { font-size: 13px; }
+.modal .guide-content p { font-size: 13px; color: var(--popup-text); line-height: 1.9; }
+.modal .guide-content h3 { font-size: 15px; color: var(--popup-title); }
+.modal .ball-picker button, .modal .ball-nudge button { color: var(--popup-text); border-color: var(--popup-border); }
+.modal .ball-picker .active { border-color: var(--accent); color: var(--accent); }
+.modal .physics-controls summary { padding: 4px 0 12px; font-size: 14px; color: var(--popup-title); }
+.modal .physics-controls label { padding: 12px; border: 1px solid var(--popup-border); background: var(--popup-inset); border-radius: 9px; margin: 12px 0; }
+.modal .physics-controls label>span { color: var(--popup-text); font-size: 13px; }
+.modal .physics-controls label b { color: var(--accent); font-size: 13px; font-weight: 500; }
+.modal .physics-controls label input { height: 36px; margin: 4px 0 0; accent-color: var(--accent); }
+.modal .physics-controls>p, .modal .physics-model-info p { font-size: 13px; line-height: 1.8; color: var(--popup-text); }
+.modal .physics-reset { min-height: 44px; color: var(--accent); border-color: var(--popup-border); }
+.modal .physics-controls>a { min-height: 32px; display: flex; align-items: center; font-size: 12px; color: var(--popup-muted); }
+.modal .system-tabs { background: var(--popup-bg); position: static; }
+.modal .system-tabs button { min-height: 70px; font-family: inherit; }
+.modal .system-tabs button[aria-selected=true], .modal .classroom-stages button.active, .modal .classroom-examples button.active { background: #344638; border-color: var(--accent); color: var(--accent); }
+.modal .system-tabs button[aria-selected=true] span { color: var(--accent); }
+.modal .system-tabs button small { color: var(--popup-muted); }
+.modal .system-controls input { height: 36px; margin: 6px 0; accent-color: var(--accent); }
+.modal .classroom-player button, .modal .classroom-flip, .modal .classroom-examples button, .modal .quiz-answers button { min-height: 44px; }
+.modal .classroom-board-legend { flex-wrap: wrap; gap: 8px 16px; }
+.modal .classroom-stages button { min-height: 44px; }
+.modal .classroom-stages button.active>span { color: #263827; background: var(--accent); border-color: var(--accent); }
+.modal .classroom-equation .departure-number { color: #94c9db; }
+.modal .classroom-equation .arrival-number { color: #efaa9b; }
+.modal .classroom-equation>strong, .modal .system-controls b { color: var(--accent); }
+.modal .system-math summary, .modal .classroom-theory summary { min-height: 44px; }
+.modal .quiz-answers .correct { color: #ccedb8; border-color: #9cbe87; background: #345236; }
+.modal .quiz-answers .incorrect { color: #f0c4a2; border-color: #a27b57; background: #4b3928; }
+.modal .system-calculation-note.out-of-range { color: #edc99d; border-color: #b29260; }
+.modal .classroom-practice-button { min-height: 44px; color: #253625; background: var(--accent); }
+.modal .classroom-practice-button:hover { background: #f4e4b8; }
+.modal .system-source, .modal .inline-system-link { color: var(--accent); }
+.modal :is(p, summary, small) { overflow-wrap: anywhere; }
+.modal.wide.classroom-modal { max-height: calc(100dvh - 24px); }
+.classroom-modal .modal-head { margin: -26px -30px 20px; padding: 14px 20px 14px 30px; top: -26px; }
+
+.recommendation-panel { position: absolute; z-index: 15; top: 8px; right: 12px; width: min(460px,calc(100% - 24px)); max-height: min(720px,calc(100% - 16px)); overflow: auto; overscroll-behavior: contain; padding: 16px; color: var(--popup-text); background: var(--popup-bg); border: 1px solid var(--popup-border); border-radius: 14px; box-shadow: 0 12px 60px #0007; scrollbar-color: #536953 var(--popup-bg); }
+.recommendation-panel>header { position: sticky; top: -16px; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: -16px -16px 12px; padding: 12px 12px 12px 16px; background: var(--popup-bg); border-bottom: 1px solid var(--popup-border); }
+.recommendation-panel>header strong { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 600; color: var(--popup-title); }
+.recommendation-panel>header strong svg { color: var(--accent); }
+.recommendation-panel>header small { display: block; margin-top: 6px; font-size: 12px; color: var(--popup-muted); }
+.recommendation-panel .icon-button { color: var(--popup-muted); }
+.recommendation-panel .icon-button:hover { background: var(--popup-surface); }
+.recommendation-search-status { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 12px; line-height: 1.6; color: var(--popup-text); }
+.recommendation-search-status>span { flex: 1; min-width: 0; }
+.recommendation-search-status>button { display: flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 8px; color: var(--accent); font-size: 12px; white-space: nowrap; }
+.recommendation-spinner { flex-shrink: 0; color: var(--accent); animation: recommendation-spin 1s linear infinite; }
+@keyframes recommendation-spin { to { transform: rotate(360deg); } }
+.recommendation-empty { font-size: 13px; line-height: 1.8; padding: 20px 4px; color: var(--popup-text); }
+.recommendation-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.recommendation-card { display: block; width: 100%; padding: 0; text-align: left; border: 1px solid var(--popup-border); border-radius: 11px; background: #20352a; color: var(--popup-text); }
+.recommendation-card:hover { background: #293f31; border-color: #89986d; }
+.recommendation-card.selected { border-color: var(--accent); background: #2c3e2e; }
+.recommendation-card:disabled { opacity: .65; cursor: wait; }
+.recommendation-number { display: grid; place-items: center; width: 28px; height: 28px; background: #324c39; color: var(--accent); border-radius: 50%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.recommendation-copy { min-width: 0; }
+.recommendation-card-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.recommendation-card-title strong { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--popup-title); font-size: 14px; font-weight: 600; }
+.recommendation-card-title strong svg { color: var(--popup-muted); }
+.recommendation-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 7px; border-radius: 5px; background: #e9d8a112; color: var(--accent); font-size: 12px; }
+.recommendation-metrics { display: grid; grid-template-columns: 1fr 1.3fr .6fr; gap: 12px; margin-top: 16px; }
+.recommendation-metrics>span { display: flex; flex-direction: column; gap: 5px; }
+.recommendation-metrics small { font-size: 12px; color: var(--popup-muted); }
+.recommendation-metrics b { font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--popup-title); font-variant-numeric: tabular-nums; }
+.recommendation-contact { display: block; margin-top: 12px; color: #b2c4b4; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.recommendation-apply { display: flex; align-items: center; justify-content: flex-end; gap: 5px; margin-top: 12px; color: var(--accent); font-size: 13px; }
+.recommendation-panel>footer { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--popup-border); font-size: 13px; line-height: 1.8; color: var(--popup-text); }
+.recommendation-panel>footer small { display: block; margin-top: 5px; font-size: 12px; color: var(--popup-muted); }
+.recommendation-alternatives { margin-top: 12px; }
+.recommendation-alternatives summary { min-height: 44px; display: flex; align-items: center; color: var(--accent); font-size: 13px; cursor: pointer; }
+.recommendation-lesson { padding: 16px; margin-top: 16px; border: 1px solid var(--popup-border); border-radius: 10px; background: var(--popup-inset); }
+.recommendation-lesson h3 { font-size: 15px; line-height: 1.6; font-weight: 600; color: var(--popup-title); }
+.recommendation-lesson p { margin-top: 12px; font-size: 13px; line-height: 1.9; color: var(--popup-text); }
+.recommendation-lesson>small { display: block; margin-top: 10px; color: var(--popup-muted); font-size: 12px; line-height: 1.8; }
+.recommendation-rail-readings { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.recommendation-rail-readings>span { display: inline-flex; gap: 8px; padding: 6px 8px; border: 1px solid var(--popup-border); border-radius: 6px; font-size: 12px; }
+.recommendation-rail-readings b { color: var(--accent); font-weight: 500; }
+.recommendation-system-details, .recommendation-stroke-details { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--popup-border); }
+.recommendation-lesson summary { min-height: 44px; padding: 10px 0; font-size: 13px; line-height: 1.8; cursor: pointer; color: var(--popup-title); }
+.recommendation-system-formula { margin-top: 12px; padding: 12px; border: 1px solid var(--popup-border); border-radius: 7px; color: var(--accent); font-size: 14px; line-height: 1.8; }
+.recommendation-theory-link { min-height: 44px; margin-top: 12px; color: var(--accent); font-size: 13px; text-align: left; }
+.recommendation-panel .manual-outcome { padding-top: 16px; margin-top: 16px; border-top: 1px solid var(--popup-border); color: var(--popup-text); }
+.recommendation-panel .manual-outcome h3 { font-size: 14px; line-height: 1.7; color: var(--popup-title); }
+.recommendation-panel .manual-outcome p, .recommendation-panel .manual-outcome small { color: var(--popup-text); font-size: 12px; line-height: 1.8; }
+.recommendation-panel .manual-outcome-heading span { color: var(--popup-muted); }
+.recommendation-panel .manual-event-list span { background: var(--popup-surface); color: var(--popup-text); border-color: var(--popup-border); }
+.recommendation-panel .manual-event-list b { color: var(--accent); }
+.recommendation-panel .simulation-diagnostics { color: var(--popup-muted); border-color: var(--popup-border); font-size: 12px; }
+
+@media (max-width: 650px) {
+  .modal.wide.classroom-modal { padding: 22px 16px; }
+  .classroom-modal .modal-head { margin: -22px -16px 16px; padding: 10px 10px 10px 16px; top: -22px; }
+  .modal .classroom-coach { display: block; }
+  .modal .system-tabs button span { font-size: 13px; }
+  .modal .system-tabs button small { font-size: 12px; }
+  .modal .classroom-heading { align-items: flex-start; flex-wrap: wrap; }
+  .modal .classroom-stages { flex-wrap: wrap; overflow: visible; }
+  .modal .classroom-stages button { flex: 1 0 40%; }
+  .recommendation-panel { right: 8px; width: calc(100% - 16px); padding: 14px; }
+  .recommendation-panel>header { top: -14px; margin: -14px -14px 10px; padding-left: 14px; }
+  .recommendation-card { padding: 14px 10px; gap: 9px; }
+  .recommendation-card-title { gap: 6px; }
+  .recommendation-metrics { gap: 8px; }
+}
+@media (min-width: 651px) and (max-width: 900px) {
+  .classroom-modal .modal-head { margin: -24px -24px 20px; padding: 12px 16px 12px 24px; top: -24px; }
+}
+
+.recommendation-header-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.recommendation-clear { min-height: 44px; padding: 0 10px; border-radius: 8px; color: var(--accent); font-size: 12px; }
+.recommendation-clear:hover { background: var(--popup-surface); }
+/* Inspecting a recommendation and applying its aim are separate actions. */
+.recommendation-card.is-expanded { border-color: #94a37a; }
+.recommendation-card.selected { border-color: var(--accent); }
+.recommendation-inspect { display: grid; grid-template-columns: 28px minmax(0,1fr); gap: 12px; width: 100%; padding: 16px 14px 8px; text-align: left; border-radius: 10px; }
+.recommendation-inspect-hint { display: flex; align-items: center; gap: 6px; margin-top: 12px; color: var(--popup-muted); font-size: 12px; }
+.recommendation-card.is-expanded .recommendation-inspect-hint svg { transform: rotate(180deg); }
+.recommendation-card-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 0 14px 12px; }
+.recommendation-card-actions>span { display: flex; align-items: center; gap: 5px; color: var(--accent); font-size: 12px; }
+.recommendation-card .recommendation-apply { min-height: 44px; margin: 0; padding: 0 12px; border: 1px solid #e9d8a138; border-radius: 7px; background: #e9d8a10d; }
+.recommendation-card .recommendation-apply:hover { background: #e9d8a11c; }
+.recommendation-card .recommendation-lesson { margin: 0 12px 12px; }
+.recommendation-inspect:disabled, .recommendation-apply:disabled { opacity: .65; cursor: wait; }
+.billiard-basics { margin: 12px 0; border: 1px solid var(--popup-border); border-radius: 9px; padding: 0 12px; background: var(--popup-inset); }
+.billiard-basics summary, .help-more summary { display: flex; align-items: center; min-height: 44px; padding: 10px 0; color: var(--accent); font-size: 13px; cursor: pointer; line-height: 1.6; }
+.billiard-basics dl { margin: 0 0 14px; }
+.billiard-basics dl>div+div { margin-top: 14px; }
+.billiard-basics dt { color: var(--popup-title); font-size: 13px; font-weight: 600; }
+.billiard-basics dd { margin: 5px 0 0; font-size: 13px; line-height: 1.8; color: var(--popup-text); }
+.beginner-shot-steps { list-style: none; padding: 0; margin: 16px 0 0; }
+.beginner-shot-steps>li+li { margin-top: 20px; }
+.beginner-shot-steps>li>strong { font-size: 14px; color: var(--popup-title); line-height: 1.7; }
+.beginner-shot-steps b { color: var(--popup-title); font-weight: 600; }
+.beginner-contact-order { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 12px 0 0; }
+.beginner-contact-order li { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 8px; border: 1px solid var(--popup-border); border-radius: 7px; }
+.beginner-contact-order li.ball { border-color: #d4c18966; }
+.beginner-contact-order b { color: var(--accent); font-weight: 500; }
+.recommendation-lesson .beginner-note { color: var(--popup-muted); font-size: 12px; }
+.modal .physics-controls .physics-control-hint { display: block; margin-top: 8px; font-size: 12px; line-height: 1.7; color: var(--popup-muted); }
+.help-more { border-top: 1px solid var(--popup-border); margin-top: 24px; padding-top: 8px; }
+.help-more>a { display: inline-block; margin-top: 16px; font-size: 12px; color: var(--accent); }
+.simulation-more { margin-top: 14px; }
+.simulation-more summary { min-height: 44px; display: flex; align-items: center; color: var(--popup-muted); cursor: pointer; font-size: 12px; }
