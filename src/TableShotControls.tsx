@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Play } from 'lucide-react';
 import { type Ball, type Point } from './engine';
 import { cueAssistHeading, normalizeCueAngle } from './cueControls';
 import { cueLayout } from './cueLayout';
@@ -40,7 +40,7 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
       const key = JSON.stringify([rect.width, rect.height, ballPoints, collapsed]);
       if (placementKey.current === key) return;
       placementKey.current = key;
-      const size = collapsed ? { width: 64, height: 72 } : { width: 248, height: 152 };
+      const size = collapsed ? { width: 96, height: 64 } : { width: 240, height: 128 };
       const preferred = { x: rect.width - size.width / 2 - 10, y: rect.height - size.height / 2 - 10 };
       const next = tableControlPosition(rect.width, rect.height, preferred, ballPoints, size);
       setPosition(old => old && Math.hypot(next.x - old.x, next.y - old.y) < .5 ? old : next);
@@ -81,6 +81,6 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
       <div className="table-stroke-axis"><span>끊기</span><input id="table-stroke-bias" aria-label="당구대 스트로크 성향" aria-orientation="horizontal" aria-valuetext={strokeLabel(settings)} type="range" min="-100" max="100" step="1" value={bias} disabled={assistDisabled} onPointerDown={() => setSliding(true)} onPointerUp={() => setSliding(false)} onPointerCancel={() => setSliding(false)} onLostPointerCapture={() => setSliding(false)} onChange={e => onChange({ strokeBias: +e.target.value })}/><span>밀기</span></div>
     </div></>}
     <button className="table-shoot-button" disabled={disabled || sliding || editing} onClick={onShoot} aria-label="치기" title="현재 설정으로 치기"><Play size={17} fill="currentColor"/><span>치기</span></button>
-    <button className="table-controls-toggle" aria-label={collapsed ? '샷 컨트롤 펼치기' : '샷 컨트롤 접기'} aria-expanded={!collapsed} disabled={adjusting || sliding} title={collapsed ? '방향·힘·스트로크 펼치기' : '치기 버튼만 표시'} onClick={() => setCollapsed(value => !value)}>{collapsed ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}</button>
+    <button className="table-controls-toggle" aria-label={collapsed ? '샷 컨트롤 펼치기' : '샷 컨트롤 접기'} aria-expanded={!collapsed} disabled={adjusting || sliding} title={collapsed ? '방향·힘·스트로크 펼치기' : '치기 버튼만 표시'} onClick={() => setCollapsed(value => !value)}>{collapsed ? <ChevronLeft size={16}/> : <ChevronRight size={16}/>}</button>
   </div>;
 }

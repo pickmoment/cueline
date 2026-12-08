@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bookmark, Check, ChevronRight, Maximize2, Minimize2, MoreHorizontal, Settings2, Sparkles, Route as RouteIcon, RotateCcw, Pause, Play, Crosshair, Share2, Trash2, Undo2, Volume2, VolumeX, X } from 'lucide-react';
+import { Bookmark, Check, ChevronRight, Maximize2, Minimize2, PanelBottomClose, PanelBottomOpen, MoreHorizontal, Settings2, Sparkles, Route as RouteIcon, RotateCcw, Pause, Play, Crosshair, Share2, Trash2, Undo2, Volume2, VolumeX, X } from 'lucide-react';
 import { distance, H, presets, R, validBalls, W, type Ball, type Mode, type Point } from './engine';
 import { defaultShot, shotDirection, type MotionBall, type ShotSettings } from './simulation';
 import useShotSimulation from './useShotSimulation';
@@ -73,6 +73,7 @@ function App() {
   const [speed, setSpeed] = useState(1);
   const [showPath, setShowPath] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const [browserFullscreen, setBrowserFullscreen] = useState(false);
   const [recommendationsOpen, setRecommendationsOpen] = useState(false);
   const [selectedRecommendationId, setSelectedRecommendationId] = useState<string | null>(null);
   const recommendations = useRecommendations(balls, mode, settings);
@@ -93,7 +94,8 @@ function App() {
     if (recommendationsOpen && !recommendations.pending && !recommendations.searched) recommendations.start();
   }, [recommendationsOpen, recommendations.key]);
   useEffect(() => {
-    const update = () => { if (!document.fullscreenElement) setExpanded(false); };
+    const update = () => setBrowserFullscreen(!!document.fullscreenElement);
+    update();
     document.addEventListener('fullscreenchange', update);
     return () => document.removeEventListener('fullscreenchange', update);
   }, []);
@@ -102,20 +104,20 @@ function App() {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setExpanded(false);
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     };
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
   }, [expanded]);
-  async function toggleTableFullscreen() {
-    if (expanded) {
-      setExpanded(false);
-      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
-    } else {
-      closeMenu(); setRecommendationsOpen(false); setExpanded(true);
-      // The in-page view also works on browsers without native fullscreen.
-      try { await document.documentElement.requestFullscreen?.(); } catch { /* Keep the in-page view. */ }
-    }
+  function toggleTableFullscreen() {
+    if (!expanded) { closeMenu(); setRecommendationsOpen(false); }
+    setExpanded(value => !value);
+  }
+  async function toggleBrowserFullscreen() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+      else setToast('이 브라우저에서는 전체 화면을 지원하지 않아요. 당구대 전용 보기를 이용해 주세요.');
+    } catch { setToast('전체 화면을 열 수 없어요. 당구대 전용 보기를 이용해 주세요.'); }
   }
   function resetShot() { setPlaying(false); setProgress(0); setHasShot(false); setStrokeMotion(null); }
   useEffect(resetShot, [balls, mode, settings]);
@@ -261,14 +263,15 @@ function App() {
     try { localStorage.setItem('cueline-shots', JSON.stringify(next)); setSaved(next); }
     catch { setToast('브라우저 저장소를 사용할 수 없어요.'); }
   }
+  const browserFullscreenButton = <button className="header-icon native-fullscreen-toggle" aria-label={browserFullscreen ? '전체 화면 닫기' : '전체 화면'} aria-pressed={browserFullscreen} title={browserFullscreen ? '일반 전체 화면 닫기' : '컨트롤러를 포함한 전체 화면'} disabled={adjusting} onClick={toggleBrowserFullscreen}>{browserFullscreen ? <Minimize2 size={17}/> : <Maximize2 size={15}/>}</button>;
   return <div className={`studio-shell ${expanded ? 'is-table-fullscreen' : ''}`}>
     <header className="studio-header"><a className="brand" href={window.location.pathname} aria-label="Cueline 처음으로"><span className="brand-mark"><i/><i/><i/></span>cueline<span className="brand-dot">.</span></a><div className="studio-mode" aria-label="당구 종목">{(['3', '4'] as Mode[]).map(next => <button key={next} className={mode === next ? 'active' : ''} aria-pressed={mode === next} onClick={() => { if (mode !== next) loadPreset(next, 0); }}>{next}구 <span>{next === '3' ? '쓰리쿠션' : '사구'}</span></button>)}</div>
-      <div className="studio-header-actions"><button className="sound-toggle" aria-label={soundEnabled ? '소리 끄기' : '소리 켜기'} aria-pressed={soundEnabled} title={soundEnabled ? '소리 끄기' : '소리 켜기'} onClick={toggleSound}>{soundEnabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}</button><details className="studio-more" ref={menuRef} onKeyDown={e => { if (e.key === 'Escape') closeMenu(); }}><summary aria-label="더보기"><MoreHorizontal size={21}/><span>더보기</span></summary><div><button onClick={() => openModal('save')}><Bookmark size={15}/>배치 저장</button><button onClick={() => openModal('saved')}><Bookmark size={15}/>저장한 배치 <small>{saved.length}</small></button><button onClick={share}><Share2 size={15}/>배치 공유</button><button onClick={() => { closeMenu(); const index = ((presetIndex ?? -1) + 1) % presets[mode].length; loadPreset(mode, index); setToast(presets[mode][index].name); }}><RotateCcw size={15}/>다른 연습 배치</button><button onClick={() => openModal('position')} disabled={locked}><span className="menu-question" aria-hidden="true">↔</span>공 위치 미세 조정</button><button onClick={() => openModal('table')}><Settings2 size={15}/>샷 · 테이블 설정</button><button onClick={() => openModal('help')}><span className="menu-question" aria-hidden="true">?</span>사용법</button></div></details></div>
+      <div className="studio-header-actions">{browserFullscreenButton}<button className="sound-toggle" aria-label={soundEnabled ? '소리 끄기' : '소리 켜기'} aria-pressed={soundEnabled} title={soundEnabled ? '소리 끄기' : '소리 켜기'} onClick={toggleSound}>{soundEnabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}</button><details className="studio-more" ref={menuRef} onKeyDown={e => { if (e.key === 'Escape') closeMenu(); }}><summary aria-label="더보기"><MoreHorizontal size={21}/><span>더보기</span></summary><div><button onClick={() => openModal('save')}><Bookmark size={15}/>배치 저장</button><button onClick={() => openModal('saved')}><Bookmark size={15}/>저장한 배치 <small>{saved.length}</small></button><button onClick={share}><Share2 size={15}/>배치 공유</button><button onClick={() => { closeMenu(); const index = ((presetIndex ?? -1) + 1) % presets[mode].length; loadPreset(mode, index); setToast(presets[mode][index].name); }}><RotateCcw size={15}/>다른 연습 배치</button><button onClick={() => openModal('position')} disabled={locked}><span className="menu-question" aria-hidden="true">↔</span>공 위치 미세 조정</button><button onClick={() => openModal('table')}><Settings2 size={15}/>샷 · 테이블 설정</button><button onClick={() => openModal('help')}><span className="menu-question" aria-hidden="true">?</span>사용법</button></div></details></div>
     </header>
     <main className="studio-main"><h1 className="sr-only">당구대에서 배우는 당구 연습실</h1>
 
       <div className={`practice-grid studio-practice-grid table-only-workspace ${expanded ? 'is-fullscreen' : ''}`}>
-        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="recommendation-trigger" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><select className="table-orientation" aria-label="당구대 방향" title="당구대 방향 선택" value={orientation} disabled={adjusting} onChange={event => setOrientation(event.target.value as TableOrientation)}><option value="auto">자동</option><option value="landscape">가로</option><option value="portrait">세로</option></select><button aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button><button className="fullscreen-toggle" aria-label={expanded ? '당구대 전체 화면 닫기' : '당구대 전체 화면'} aria-pressed={expanded} title={expanded ? '전체 화면 닫기 · Esc' : '당구대만 전체 화면으로 보기'} disabled={adjusting} onClick={toggleTableFullscreen}>{expanded ? <Minimize2 size={17}/> : <Maximize2 size={15}/>}</button></div></div>
+        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="recommendation-trigger" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><select className="table-orientation" aria-label="당구대 방향" title="당구대 방향 선택" value={orientation} disabled={adjusting} onChange={event => setOrientation(event.target.value as TableOrientation)}><option value="auto">자동</option><option value="landscape">가로</option><option value="portrait">세로</option></select><button aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button><button className="fullscreen-toggle" aria-label={expanded ? '당구대 전용 보기 닫기' : '당구대만 보기'} aria-pressed={expanded} title={expanded ? '당구대 전용 보기 닫기 · Esc' : '당구대만 크게 보기'} disabled={adjusting} onClick={toggleTableFullscreen}>{expanded ? <PanelBottomOpen size={17}/> : <PanelBottomClose size={17}/>}</button>{expanded && browserFullscreenButton}</div></div>
           <BilliardTable orientation={orientation} onShoot={runShot} strokeMotion={strokeMotion} adjusting={adjusting} onAdjustingChange={setAdjusting} settings={settings} onCueChange={change => setSettings(old => ({ ...old, ...change }))} balls={balls} displayBalls={displayBalls} mode={mode} simulation={result} hasShot={hasShot} pending={pending} playing={playing} showPath={showPath} recommendation={selectedRecommendation} svgRef={tableRef} onMove={moveBall} onCommit={remember} onSelect={setActiveBall}/>
           {expanded && (hasShot || strokeMotion) && <div className="table-fullscreen-replay" role="group" aria-label="전체 화면 샷 조작">
             <button aria-label={playing ? '일시정지' : progress >= 1 ? '다시 재생' : '계속 재생'} disabled={!playable} onClick={() => { if (progress >= 1 && !strokeMotion) runShot(); else setPlaying(value => !value); }}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button>
