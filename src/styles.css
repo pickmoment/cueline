@@ -288,7 +288,7 @@ summary::-webkit-details-marker { display: none; }
 .edge-aim-pad[aria-disabled=true] { opacity: .45; cursor: default; }
 .table-shot-controls .table-stroke-slider { grid-column: 1; min-width: 0; width: 100%; padding: 0; border: 0; background: transparent; box-shadow: none; }
 .table-shot-controls .table-stroke-axis>input { height: 30px; }
-.table-shot-controls .table-shoot-button { grid-column: 2; grid-row: 2/4; align-self: center; width: 48px; height: 64px; border-radius: 12px; }
+.table-shot-controls .table-shoot-button { grid-column: 2; grid-row: 2/4; align-self: center; width: 48px; height: 48px; border-radius: 12px; }
 
 .table-tools { align-items: center; }
 .table-orientation { width: 68px; height: 36px; padding: 0 5px; border: 1px solid #a5b27b44; border-radius: 8px; background: #193528; color: var(--accent); font-size: 12px; cursor: pointer; }
@@ -303,8 +303,8 @@ summary::-webkit-details-marker { display: none; }
 .table-shot-controls:not(.is-collapsed)>.edge-control-row:first-child { padding-right: 32px; }
 .table-controls-toggle { position: absolute; right: 8px; top: 8px; display: grid; place-items: center; width: 28px; height: 40px; color: var(--accent); border-radius: 7px; touch-action: manipulation; }
 .table-controls-toggle:hover { background: #ffffff0c; }
-.table-shot-controls.is-collapsed { display: flex; justify-content: center; width: 64px; height: 88px; padding: 24px 8px 0; border: 0; background: transparent; box-shadow: none; }
-.table-shot-controls.is-collapsed .table-shoot-button { flex-shrink: 0; }
+.table-shot-controls.is-collapsed { display: flex; justify-content: center; width: 64px; height: 72px; padding: 24px 8px 0; border: 0; background: transparent; box-shadow: none; }
+.table-shot-controls.is-collapsed .table-shoot-button { flex: 0 0 48px; }
 .table-shot-controls.is-collapsed .table-controls-toggle { top: 0; right: 0; width: 32px; height: 28px; background: #193528; border: 1px solid #a5b27b66; }
 /* Mobile fine adjustments share a single row; values stay readable above +/- targets. */
 @media (orientation: portrait) and (max-width: 900px) {

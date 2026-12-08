@@ -40,7 +40,7 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
       const key = JSON.stringify([rect.width, rect.height, ballPoints, collapsed]);
       if (placementKey.current === key) return;
       placementKey.current = key;
-      const size = collapsed ? { width: 64, height: 88 } : { width: 248, height: 152 };
+      const size = collapsed ? { width: 64, height: 72 } : { width: 248, height: 152 };
       const preferred = { x: rect.width - size.width / 2 - 10, y: rect.height - size.height / 2 - 10 };
       const next = tableControlPosition(rect.width, rect.height, preferred, ballPoints, size);
       setPosition(old => old && Math.hypot(next.x - old.x, next.y - old.y) < .5 ? old : next);
