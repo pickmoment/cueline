@@ -306,3 +306,29 @@ summary::-webkit-details-marker { display: none; }
 .table-shot-controls.is-collapsed { display: flex; justify-content: center; width: 64px; height: 88px; padding: 24px 8px 0; border: 0; background: transparent; box-shadow: none; }
 .table-shot-controls.is-collapsed .table-shoot-button { flex-shrink: 0; }
 .table-shot-controls.is-collapsed .table-controls-toggle { top: 0; right: 0; width: 32px; height: 28px; background: #193528; border: 1px solid #a5b27b66; }
+/* Mobile fine adjustments share a single row; values stay readable above +/- targets. */
+@media (orientation: portrait) and (max-width: 900px) {
+  .controller-inputs { grid-template-columns: repeat(3,minmax(0,1fr)); min-height: 0; gap: 8px; padding-top: 8px; }
+  .controller-inputs .fine-adjust-control { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+  .controller-inputs .fine-label { height: 18px; font-size: 11px; flex-direction: row; justify-content: flex-start; align-items: center; }
+  .controller-inputs .fine-label small, .controller-inputs .fine-reset-space { display: none; }
+  .controller-inputs .fine-stepper { grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: 30px 40px; }
+  .controller-inputs .fine-value { position: relative; grid-column: 1/-1; grid-row: 1; padding: 0 8px; border: 0; border-bottom: 1px solid #ffffff0d; }
+  .controller-inputs .fine-value input { width: 100%; height: 30px; font-size: 16px; }
+  .controller-inputs .fine-value>span { position: absolute; right: 5px; font-size: 10px; }
+  .controller-inputs .fine-stepper>.square-button { grid-row: 2; width: 100%; height: 40px; }
+  .controller-inputs .fine-stepper>.square-button:last-child { border-left: 1px solid #ffffff0d; border-radius: 0 0 8px 0; }
+  .controller-inputs .fine-reset { position: absolute; top: -3px; right: -2px; width: 28px; height: 24px; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .studio-board { grid-template-columns: minmax(0,1fr) 248px; }
+  .controller-inputs { min-height: 0; padding-top: 6px; gap: 2px; }
+  .controller-inputs .fine-adjust-control { grid-template-columns: 42px minmax(0,1fr) 28px; gap: 3px; }
+  .controller-inputs .fine-label { font-size: 11px; }
+  .controller-inputs .fine-label small { display: none; }
+  .controller-inputs .fine-stepper { grid-template-columns: 32px minmax(0,1fr) 32px; }
+  .controller-inputs .fine-stepper>.square-button { width: 32px; height: 36px; }
+  .controller-inputs .fine-value { padding: 0 2px; }
+  .controller-inputs .fine-value input { font-size: 16px; }
+  .controller-inputs .fine-reset, .controller-inputs .fine-reset-space { width: 28px; height: 36px; }
+}
