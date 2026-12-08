@@ -19,7 +19,9 @@ npm run build
 npm run preview
 ```
 
-`dist/`를 사이트 루트에 배포하세요. `public/`의 라이선스 파일도 빌드에 포함됩니다.
+서비스 주소: https://pickmoment.github.io/cueline/
+
+`main`에 푸시하면 GitHub Actions에서 테스트·빌드 후 GitHub Pages에 자동 배포합니다. 빌드 경로는 `/cueline/`이며 `public/`의 라이선스 파일도 함께 배포됩니다. 로컬 개발은 기존 주소를 그대로 사용합니다.
 
 ## 한 화면의 학습과 실습
 
