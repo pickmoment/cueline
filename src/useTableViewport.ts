@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
+export type TableOrientation = 'auto' | 'landscape' | 'portrait';
+
 /** Fit the regulation table while avoiding rotation jumps when dock content changes. */
-export default function useTableViewport() {
+export default function useTableViewport(orientation: TableOrientation = 'auto') {
   const ref = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0, rotated: false });
   useLayoutEffect(() => {
@@ -18,7 +20,7 @@ export default function useTableViewport() {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  const { rotated } = size;
+  const rotated = orientation === 'auto' ? size.rotated : orientation === 'portrait';
   const width = Math.max(0, Math.min(rotated ? size.height : size.width, (rotated ? size.width : size.height) * 1130 / 630));
   return { ref, rotated, style: { width, height: width * 630 / 1130, transform: `translate(-50%, -50%) rotate(${rotated ? 90 : 0}deg)` } };
 }

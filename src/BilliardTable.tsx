@@ -6,12 +6,12 @@ import TableCue from './TableCue';
 import TableShotControls from './TableShotControls';
 import CueStroke from './CueStroke';
 import type { StrokeMotion } from './strokes';
-import useTableViewport from './useTableViewport';
+import useTableViewport, { type TableOrientation } from './useTableViewport';
 import { shotDirection, type ShotSettings, type MotionBall, type ShotSimulation } from './simulation';
 
-type Props = { onShoot: () => void; strokeMotion: StrokeMotion | null; adjusting: boolean; onAdjustingChange: (active: boolean) => void; settings: ShotSettings; onCueChange: (change: Partial<ShotSettings>) => void; balls: Ball[]; displayBalls: MotionBall[]; mode: Mode; simulation: ShotSimulation | null; hasShot: boolean; pending: boolean; playing: boolean; showPath: boolean; recommendation: RecommendedShot | null; svgRef: RefObject<SVGSVGElement | null>; onMove: (id: string, point: Point) => void; onCommit: (original: Ball[]) => void; onSelect: (id: string) => void };
-export default function BilliardTable({ onShoot, strokeMotion, adjusting, onAdjustingChange, settings, onCueChange, balls, displayBalls, mode, simulation, hasShot, pending, playing, showPath, recommendation, svgRef, onMove, onCommit, onSelect }: Props) {
-  const viewport = useTableViewport();
+type Props = { orientation: TableOrientation; onShoot: () => void; strokeMotion: StrokeMotion | null; adjusting: boolean; onAdjustingChange: (active: boolean) => void; settings: ShotSettings; onCueChange: (change: Partial<ShotSettings>) => void; balls: Ball[]; displayBalls: MotionBall[]; mode: Mode; simulation: ShotSimulation | null; hasShot: boolean; pending: boolean; playing: boolean; showPath: boolean; recommendation: RecommendedShot | null; svgRef: RefObject<SVGSVGElement | null>; onMove: (id: string, point: Point) => void; onCommit: (original: Ball[]) => void; onSelect: (id: string) => void };
+export default function BilliardTable({ orientation, onShoot, strokeMotion, adjusting, onAdjustingChange, settings, onCueChange, balls, displayBalls, mode, simulation, hasShot, pending, playing, showPath, recommendation, svgRef, onMove, onCommit, onSelect }: Props) {
+  const viewport = useTableViewport(orientation);
   const hitRadius = Math.max(25, 22 * 1130 / (viewport.style.width || 1130));
   const locked = hasShot || !!strokeMotion;
   const { aim } = shotDirection(balls, settings);

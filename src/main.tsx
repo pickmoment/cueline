@@ -5,6 +5,7 @@ import { distance, H, presets, R, validBalls, W, type Ball, type Mode, type Poin
 import { defaultShot, shotDirection, type MotionBall, type ShotSettings } from './simulation';
 import useShotSimulation from './useShotSimulation';
 import BilliardTable from './BilliardTable';
+import type { TableOrientation } from './useTableViewport';
 import ShotController from './ShotController';
 import BallPositionControls from './BallPositionControls';
 import { prepareNextShot } from './nextShot';
@@ -48,6 +49,15 @@ function Modal({ title, children, close, wide = false }: { title: string; childr
   return <dialog ref={ref} className={`modal ${wide ? 'wide classroom-modal' : ''}`} aria-label={title} onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}><div className="modal-head"><h2>{title}</h2><button className="icon-button" aria-label="닫기" onClick={close}><X size={20}/></button></div>{children}</dialog>;
 }
 function App() {
+  const [orientation, setOrientation] = useState<TableOrientation>(() => {
+    try {
+      const saved = localStorage.getItem('cueline-orientation');
+      return saved === 'landscape' || saved === 'portrait' ? saved : 'auto';
+    } catch { return 'auto'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('cueline-orientation', orientation); } catch { /* Keep the session choice. */ }
+  }, [orientation]);
   const [mode, setMode] = useState<Mode>(initial.mode);
   const [balls, setBalls] = useState<Ball[]>(initial.balls);
   const [settings, setSettings] = useState<ShotSettings>(() => freeSettings(initial.balls, defaultShot));
@@ -234,8 +244,8 @@ function App() {
     <main className="studio-main"><h1 className="sr-only">당구대에서 배우는 당구 연습실</h1>
 
       <div className={`practice-grid studio-practice-grid table-only-workspace ${expanded ? 'is-fullscreen' : ''}`}>
-        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="recommendation-trigger" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><button aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button><button aria-label={expanded ? '전체 화면 닫기' : '전체 화면'} onClick={async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { setToast('이 브라우저에서는 전체 화면을 지원하지 않아요.'); } }}><Maximize2 size={15}/></button></div></div>
-          <BilliardTable onShoot={runShot} strokeMotion={strokeMotion} adjusting={adjusting} onAdjustingChange={setAdjusting} settings={settings} onCueChange={change => setSettings(old => ({ ...old, ...change }))} balls={balls} displayBalls={displayBalls} mode={mode} simulation={result} hasShot={hasShot} pending={pending} playing={playing} showPath={showPath} recommendation={selectedRecommendation} svgRef={tableRef} onMove={moveBall} onCommit={remember} onSelect={setActiveBall}/>
+        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="recommendation-trigger" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><select className="table-orientation" aria-label="당구대 방향" title="당구대 방향 선택" value={orientation} disabled={adjusting} onChange={event => setOrientation(event.target.value as TableOrientation)}><option value="auto">자동</option><option value="landscape">가로</option><option value="portrait">세로</option></select><button aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button><button aria-label={expanded ? '전체 화면 닫기' : '전체 화면'} onClick={async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen(); } catch { setToast('이 브라우저에서는 전체 화면을 지원하지 않아요.'); } }}><Maximize2 size={15}/></button></div></div>
+          <BilliardTable orientation={orientation} onShoot={runShot} strokeMotion={strokeMotion} adjusting={adjusting} onAdjustingChange={setAdjusting} settings={settings} onCueChange={change => setSettings(old => ({ ...old, ...change }))} balls={balls} displayBalls={displayBalls} mode={mode} simulation={result} hasShot={hasShot} pending={pending} playing={playing} showPath={showPath} recommendation={selectedRecommendation} svgRef={tableRef} onMove={moveBall} onCommit={remember} onSelect={setActiveBall}/>
           {error && <p className="table-simulation-error" role="alert">{error}</p>}
           <ShotController preview={preview} mode={mode} balls={balls} settings={settings} result={result} pending={pending} adjusting={adjusting} locked={locked} hasShot={hasShot} playing={playing} preparing={!!strokeMotion} playable={playable} progress={progress} speed={speed} onChange={change => setSettings(old => ({ ...old, ...change }))} onAdjusting={setAdjusting} onCueSelect={changeCueBall} onReset={resetShot} onNext={aimFromCurrentPosition} onTogglePlayback={() => { if (progress >= 1 && !strokeMotion) runShot(); else setPlaying(p => !p); }} onSeek={value => { setPlaying(false); setStrokeMotion(null); setProgress(value); }} onSpeed={setSpeed}/>
 
