@@ -394,3 +394,23 @@ summary::-webkit-details-marker { display: none; }
   .brand { font-size: 17px; }
   .studio-mode button { min-width: 40px; }
 }
+
+.table-tip-picker { position: absolute; z-index: 7; display: flex; flex-direction: column; gap: 2px; width: 136px; height: 156px; padding: 8px; border: 1px solid #a5b27b88; border-radius: 12px; background: #163528f5; box-shadow: 0 4px 22px #04170c66; pointer-events: none; }
+.table-tip-picker>header { display: flex; align-items: center; justify-content: space-between; height: 16px; font-size: 11px; color: #b3c4b8; }
+.table-tip-picker output { color: var(--accent); font-size: 10px; }
+.table-tip-picker svg { display: block; width: 118px; height: 104px; flex-shrink: 0; }
+.table-tip-picker text { font-size: 9px; fill: #91a68c; }
+.table-tip-picker>span { text-align: center; color: #a4b5a4; font-size: 10px; line-height: 14px; }
+
+
+/* Keep game and orientation choices in the first row, including narrow phones. */
+.brand-name>.brand-dot { margin-left: 0; }
+.studio-header-actions>.table-orientation { margin-right: 6px; }
+@media (max-width: 600px) {
+  .studio-header { grid-template-columns: auto auto minmax(0,1fr); gap: 8px; }
+  .brand-name { display: none; }
+  .studio-mode { padding: 2px; gap: 2px; }
+  .studio-mode button { min-width: 34px; height: 32px; font-size: 12px; }
+  .studio-mode button span { display: none; }
+  .studio-header-actions>.table-orientation { width: 62px; margin-right: 4px; }
+}
