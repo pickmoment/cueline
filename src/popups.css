@@ -171,3 +171,29 @@
 .help-more>a { display: inline-block; margin-top: 16px; font-size: 12px; color: var(--accent); }
 .simulation-more { margin-top: 14px; }
 .simulation-more summary { min-height: 44px; display: flex; align-items: center; color: var(--popup-muted); cursor: pointer; font-size: 12px; }
+
+/* A short start guide, with optional details kept out of the first read. */
+.usage-guide .usage-intro { margin: 0 0 14px; color: var(--popup-muted); }
+.usage-start { display: grid; gap: 14px; margin: 0; padding: 16px; list-style: none; border: 1px solid var(--popup-border); border-radius: 12px; background: var(--popup-surface); }
+.usage-start li { display: grid; grid-template-columns: 24px minmax(0,1fr); align-items: start; gap: 10px; }
+.usage-start li>span { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid #e9d8a155; color: var(--accent); font-size: 12px; }
+.usage-start strong { font-size: 13px; color: var(--popup-title); font-weight: 600; line-height: 24px; }
+.modal .usage-start p { margin: 2px 0 0; color: var(--popup-muted); font-size: 12px; line-height: 1.7; }
+.usage-gesture-section { margin: 24px 0; }
+.usage-gestures { display: grid; gap: 14px; margin: 12px 0 0; }
+.usage-gestures dt { gap: 10px; }
+.usage-guide .usage-gestures dd { margin-left: 28px; }
+.usage-gestures svg { flex-shrink: 0; color: var(--accent); }
+.usage-guide dt { display: flex; align-items: center; gap: 6px; color: var(--popup-title); font-size: 12px; font-weight: 600; line-height: 1.7; }
+.usage-guide dd { margin: 3px 0 0; color: var(--popup-muted); font-size: 12px; line-height: 1.8; word-break: keep-all; }
+.usage-topics { border-top: 1px solid var(--popup-border); }
+.usage-topic { border-bottom: 1px solid var(--popup-border); }
+.usage-topic>summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 10px 0; list-style: none; color: var(--popup-text); font-size: 13px; cursor: pointer; line-height: 1.7; }
+.usage-topic>summary svg { flex-shrink: 0; color: var(--popup-muted); }
+.usage-topic[open]>summary { color: var(--accent); }
+.usage-topic[open]>summary svg { transform: rotate(180deg); }
+.usage-topic>dl { display: grid; gap: 14px; margin: 0; padding: 4px 0 18px; }
+.usage-topic dt svg { color: var(--accent); flex-shrink: 0; }
+.usage-rules p+p { margin-top: 8px; }
+.usage-return { width: 100%; min-height: 44px; margin-top: 20px; border-radius: 9px; background: var(--accent); color: #283a29; font-size: 13px; }
+.usage-return:hover { background: #f4e4b8; }

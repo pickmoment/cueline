@@ -414,3 +414,11 @@ summary::-webkit-details-marker { display: none; }
   .studio-mode button span { display: none; }
   .studio-header-actions>.table-orientation { width: 62px; margin-right: 4px; }
 }
+.help-trigger { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 8px; color: #a4b5a4; border-radius: 8px; font-size: 12px; white-space: nowrap; }
+.help-trigger:hover { background: #ffffff08; color: var(--accent); }
+@media (orientation: landscape) and (max-height: 600px) {
+  .help-trigger { min-height: 36px; padding: 0 6px; font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .help-trigger { gap: 4px; padding: 0 5px; }
+}
