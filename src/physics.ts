@@ -39,16 +39,19 @@ export function physicsParams(input?: Partial<PhysicsParams>): PhysicsParams {
 export function stationaryBall(x: number, y: number): RigidBall {
   return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, q: { w: 1, x: 0, y: 0, z: 0 } };
 }
-/** Keep the practice range unchanged; smoothly open up a full-power stroke above 75%. */
+/** Spread usable stroke speeds through the middle range; blend into boost above 75%. */
 export function cueSpeedForPower(power: number) {
   const fraction = Math.max(0, Math.min(100, power)) / 100;
   const strong = Math.max(0, (fraction - .75) / .25);
-  return .25 + 3.75 * Math.pow(fraction, 1.3) + 6 * strong * strong * (3 - 2 * strong);
+  return .25 + 6 * Math.pow(fraction, 1.5) + 3.75 * strong * strong * (3 - 2 * strong);
 }
 export function strikeBall(ball: RigidBall, dx: number, dy: number, tipX: number, tipY: number, power: number, params: PhysicsParams) {
+  return strikeBallAtSpeed(ball, dx, dy, tipX, tipY, cueSpeedForPower(power), params);
+}
+/** Physical cue speed in m/s, independent of the user-facing power curve. */
+export function strikeBallAtSpeed(ball: RigidBall, dx: number, dy: number, tipX: number, tipY: number, cueSpeed: number, params: PhysicsParams) {
   const norm = Math.hypot(tipX, tipY), scale = norm > .55 ? .55 / norm : 1;
   const a = tipX * scale, b = tipY * scale;
-  const cueSpeed = cueSpeedForPower(power);
   const speed = 2 * cueSpeed / (1 + BALL_MASS / params.cueMass + 2.5 * (a * a + b * b));
   const squirt = params.cueEndMass === 0 ? 0 : Math.atan2(2.5 * a * Math.sqrt(1 - a * a), 1 + BALL_MASS / params.cueEndMass + 2.5 * (1 - a * a));
   const c = Math.cos(squirt), s = Math.sin(squirt);

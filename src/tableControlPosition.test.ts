@@ -71,6 +71,37 @@ describe('cue-side shoot button', () => {
 
 
 describe('shoot button drag clearance', () => {
+  it('keeps the button and its labels clear of all four cushions in either orientation', () => {
+    for (const [width, height, felt] of [
+      [1000, 600, { left: 60, top: 70, right: 940, bottom: 510 }],
+      [360, 650, { left: 40, top: 45, right: 320, bottom: 605 }],
+    ] as const) {
+      for (const cue of [{ x: felt.left, y: felt.top }, { x: felt.right, y: felt.bottom }, { x: felt.right, y: felt.top }, { x: felt.left, y: felt.bottom }]) {
+        const butt = { x: cue.x - 120, y: cue.y - 80 }, aim = { x: cue.x + 70, y: cue.y + 60 };
+        const position = shotButtonPosition(width, height, cue, butt, aim, [cue], felt);
+        expect(position.x).toBeGreaterThanOrEqual(felt.left + 18);
+        expect(position.x + 52).toBeLessThanOrEqual(felt.right - 18);
+        expect(position.y).toBeGreaterThanOrEqual(felt.top + 18);
+        expect(position.y + 84).toBeLessThanOrEqual(felt.bottom - 18);
+      }
+    }
+  });
+  it('prioritises cushion clearance over the drag reserve on a shallow table', () => {
+    const felt = { left: 40, top: 60, right: 460, bottom: 160 };
+    const position = shotButtonPosition(500, 220, { x: 80, y: 80 }, { x: -20, y: 80 }, { x: 180, y: 80 }, [], felt);
+    expect(position.y).toBeGreaterThanOrEqual(felt.top + 18);
+    expect(position.y + 52).toBeLessThanOrEqual(felt.bottom - 18);
+    expect(position.y + 84).toBeLessThanOrEqual(214);
+  });
+  it('retains a visible gap when a tiny stage cannot fit the normal cushion margin', () => {
+    const felt = { left: 10, top: 20.5, right: 170, bottom: 99.5 };
+    const position = shotButtonPosition(180, 120, { x: 15, y: 25 }, { x: -70, y: 25 }, { x: 100, y: 25 }, [], felt);
+    expect(position.x).toBeGreaterThanOrEqual(felt.left + 6);
+    expect(position.y).toBeGreaterThanOrEqual(felt.top + 6);
+    expect(position.x + 52).toBeLessThanOrEqual(felt.right - 6);
+    expect(position.y + 52).toBeLessThanOrEqual(felt.bottom - 6);
+    expect(position.y + 84).toBeLessThanOrEqual(114);
+  });
   it('reserves room to drag in every direction at all screen edges and corners', () => {
     for (const [width, height] of [[308, 552], [556, 250], [1280, 580]]) {
       for (const cue of [

@@ -21,6 +21,7 @@ import RecommendationPanel from './RecommendationPanel';
 import type { RecommendedShot } from './recommendations';
 import SystemGuide from './SystemGuide';
 import PracticeHelp from './PracticeHelp';
+import type { HelpDestination } from './helpContent';
 import useBilliardAudio from './useBilliardAudio';
 import { rollingLevel, shotAudioCues } from './shotAudio';
 import { bestGameScore, canScoreShot, createSoloGame, readGameRecords, recordCompletedGame, settleSoloShot, type SoloGame } from './game';
@@ -50,10 +51,10 @@ function freeSettings(balls: Ball[], settings: ShotSettings): ShotSettings {
   const { dir } = shotDirection(balls, { ...settings, aimMode: 'object' });
   return { ...settings, aimMode: 'free', cueAngle: Math.atan2(dir.y, dir.x) * 180 / Math.PI };
 }
-function Modal({ title, children, close, wide = false }: { title: string; children: ReactNode; close: () => void; wide?: boolean }) {
+function Modal({ title, children, close, wide = false, className = '' }: { title: string; children: ReactNode; close: () => void; wide?: boolean; className?: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { ref.current?.showModal(); }, []);
-  return <dialog ref={ref} className={`modal ${wide ? 'wide classroom-modal' : ''}`} aria-label={title} onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}><div className="modal-head"><h2>{title}</h2><button className="icon-button" aria-label="닫기" onClick={close}><X size={20}/></button></div>{children}</dialog>;
+  return <dialog ref={ref} className={`modal ${wide ? 'wide classroom-modal' : ''} ${className}`} aria-label={title} onCancel={close} onClick={e => { if (e.target === e.currentTarget) close(); }}><div className="modal-head"><h2>{title}</h2><button className="icon-button" aria-label="닫기" onClick={close}><X size={20}/></button></div>{children}</dialog>;
 }
 function App() {
   const [orientation, setOrientation] = useState<TableOrientation>(() => {
@@ -347,6 +348,18 @@ function App() {
   }
   function closeMenu() { if (menuRef.current) menuRef.current.open = false; }
   function openModal(next: typeof modal) { closeMenu(); setModal(next); }
+  const unavailableHelpFeatures: Partial<Record<HelpDestination, string>> = {
+    recommendations: game && !game.assisted ? '도움 없이 시작한 게임에서는 추천 길을 사용할 수 없어요.' : !!game && locked || !!strokeMotion && !hasShot ? '현재 샷을 마치고 다음 샷을 준비할 때 열 수 있어요.' : undefined,
+    position: locked || !!game ? '공 위치 조정은 연습의 조준 중에 사용할 수 있어요.' : undefined,
+    table: game ? '테이블 설정은 연습으로 돌아간 뒤 바꿀 수 있어요.' : undefined,
+    saved: game ? '저장한 배치는 연습으로 돌아간 뒤 불러올 수 있어요.' : undefined,
+  };
+  function openHelpFeature(destination: HelpDestination) {
+    const reason = unavailableHelpFeatures[destination];
+    if (reason) { setToast(reason); return; }
+    if (destination === 'recommendations') { setModal(null); setRecommendationsOpen(true); }
+    else openModal(destination);
+  }
   async function share() {
     closeMenu(); const url = new URL(window.location.href); url.hash = btoa(encodeURIComponent(JSON.stringify({ mode, balls })));
     try { await navigator.clipboard.writeText(url.href); setToast('공 배치의 공유 링크를 복사했어요.'); }
@@ -411,7 +424,7 @@ function App() {
     {modal === 'position' && <Modal title="공 위치 미세 조정" close={() => setModal(null)}><BallPositionControls balls={balls} activeId={activeBall} onSelect={setActiveBall} onNudge={nudgeBall}/></Modal>}
     {modal === 'table' && <Modal title="샷 · 테이블 설정" close={() => setModal(null)}><PhysicsControls value={settings.physics} onChange={physics => setSettings(old => ({ ...old, physics }))}/></Modal>}
     {modal === 'theory' && <Modal wide title="당구대에서 배우는 시스템" close={() => setModal(null)}><SystemGuide onPractice={(points, tipX) => { if (game) { setToast('게임 중에는 연습 배치로 바꿀 수 없어요.'); return; } applySystemPoints(points, tipX); setModal(null); }}/></Modal>}
-    {modal === 'help' && <Modal title="사용법" close={() => setModal(null)}><PracticeHelp onClose={() => setModal(null)}/></Modal>}
+    {modal === 'help' && <Modal className="help-modal" title="사용법" close={() => setModal(null)}><PracticeHelp onClose={() => setModal(null)} onOpenFeature={openHelpFeature} unavailable={unavailableHelpFeatures} gameActive={!!game}/></Modal>}
   </div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);

@@ -206,6 +206,17 @@ describe('full-power three-circuit calibration', () => {
     { id: 'yellow', x: 960, y: 480, color: '#f2c950', label: '노란 공' },
   ];
   const settings = { ...defaultShot, aimMode: 'free' as const, cueAngle: 18, power: 100, tipX: 0, tipY: 0 };
+  it('separates middle-range travel clearly before entering boost', () => {
+    const distances = [40, 50, 60].map(power => {
+      const result = simulateShot(balls, '3', { ...settings, power });
+      expect(result.objectHits).toEqual([]);
+      expect(result.diagnostics.iterationLimits).toBe(0);
+      expect(result.truncated).toBe(false);
+      return pathLength(result.traces[0].points) * 2.84 / 1000;
+    });
+    expect(distances[1] - distances[0]).toBeGreaterThan(1);
+    expect(distances[2] - distances[1]).toBeGreaterThan(1.5);
+  });
   it('circulates all four rails three times when object balls take no energy', () => {
     const result = simulateShot(balls, '3', settings);
     expect(result.objectHits).toEqual([]);
@@ -244,5 +255,63 @@ describe('all-ball collision records for kiss detection', () => {
     for (const collision of result.ballCollisions) {
       expect(Number.isFinite(collision.position.x) && Number.isFinite(collision.position.y)).toBe(true);
     }
+  });
+});
+
+describe('simultaneous impact integration', () => {
+  const split: Ball[] = [
+    { id: 'cue', x: 200, y: 250, color: '#fff', label: '내 공' },
+    { id: 'red', x: 500, y: 250 - 1.1 * R, color: '#f00', label: '빨간 공' },
+    { id: 'yellow', x: 500, y: 250 + 1.1 * R, color: '#ff0', label: '노란 공' },
+  ];
+  const shot = { ...defaultShot, aimMode: 'free' as const, cueAngle: 0, power: 50 };
+
+  it('keeps a simultaneous split symmetric and describes both incoming thicknesses correctly', () => {
+    const result = simulateShot(split, '3', shot);
+    const [first, second] = result.events;
+    expect(first.time).toBeCloseTo(second.time, 10);
+    expect(first.impact!.thickness).toBeCloseTo(.45, 10);
+    expect(second.impact!.thickness).toBeCloseTo(.45, 10);
+    expect(first.impact!.side).toBe(-second.impact!.side);
+    const after = result.frames.find(frame => frame.time >= first.time + .035)!;
+    expect(after.balls[0].y).toBeCloseTo(250, 9);
+    expect(after.balls[1].speed).toBeCloseTo(after.balls[2].speed!, 9);
+    expect(after.balls[1].x).toBeCloseTo(after.balls[2].x, 9);
+    expect(after.balls[1].y + after.balls[2].y).toBeCloseTo(H, 9);
+    expect(result.diagnostics.iterationLimits).toBe(0);
+    expect(result.truncated).toBe(false);
+  });
+
+  it('keeps the split result when targets are exchanged and the solver frequency changes', () => {
+    const a = simulateShot(split, '3', shot);
+    const exchanged = split.map(ball => ball.id === 'cue' ? ball : { ...ball, y: H - ball.y });
+    const b = simulateShot(exchanged, '3', { ...shot, physics: { ...defaultShot.physics!, solverHz: 1440 } });
+    expect(b.diagnostics.iterationLimits).toBe(0);
+    const finalA = a.frames.at(-1)!.balls, finalB = b.frames.at(-1)!.balls;
+    for (let i = 0; i < finalA.length; i++) {
+      expect(finalA[i].x).toBeCloseTo(finalB[i].x, 6);
+      expect(finalA[i].y).toBeCloseTo(H - finalB[i].y, 6);
+    }
+  });
+
+  it('maintains a loaded rail contact without a burst of zero-time cushion impacts', () => {
+    const balls: Ball[] = [
+      { id: 'cue', x: W - R, y: 250, color: '#fff', label: '내 공' },
+      { id: 'red', x: 100, y: 100, color: '#f00', label: '빨간 공' },
+      { id: 'yellow', x: 200, y: 100, color: '#ff0', label: '노란 공' },
+    ];
+    const settings = { ...shot, cueAngle: 90, tipX: -.4, physics: { ...defaultShot.physics!, cueEndMass: 0 } };
+    const result = simulateShot(balls, '3', settings);
+    const precise = simulateShot(balls, '3', { ...settings, physics: { ...settings.physics, solverHz: 1440 } });
+    expect(result.diagnostics.iterationLimits).toBe(0);
+    expect(precise.diagnostics.iterationLimits).toBe(0);
+    expect(result.truncated).toBe(false);
+    expect(result.events.length).toBeLessThan(10);
+    expect(result.events[0].railPosition).toBeUndefined(); // Supporting right rail has no incoming ray.
+    for (const event of result.events) {
+      for (const point of [event.position, event.railPosition]) if (point) expect(Number.isFinite(point.x) && Number.isFinite(point.y)).toBe(true);
+    }
+    const a = result.frames.at(-1)!.balls[0], b = precise.frames.at(-1)!.balls[0];
+    expect(Math.hypot(a.x - b.x, a.y - b.y) * 2.84 / W).toBeLessThan(.003);
   });
 });

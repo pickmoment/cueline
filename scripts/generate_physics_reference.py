@@ -47,13 +47,13 @@ for v, w, duration in [([2., .3, 0], [1., -12., 35.], .04), ([.8, 1.1, 0], [-9.,
     rvw = np.array([[1., .6, r], v, w], dtype=float)
     output = scope['_evolve_slide_state'](rvw.copy(), r, m, .2, 10.9 * 2 * r / (5 * g), g, duration)
     fixture['cloth'].append(dict(v=v, w=w, duration=duration, expectedV=output[1].tolist(), expectedW=output[2].tolist()))
-for x, y, power, phi in [(.3, .2, 50, .4), (-.35, -.25, 75, 1.2)]:
-    v0 = .25 + 3.75 * (power / 100) ** 1.3
+# Physical cue speeds keep parity cases independent of the UI power mapping.
+for x, y, v0, phi in [(.3, .2, 1.7729732431679415, .4), (-.35, -.25, 2.8299477474317545, 1.2)]:
     q = r * np.array([-x, math.sqrt(1 - x*x - y*y), y])
     v, w = scope['cue_strike'](m, .54, r, v0, phi * 180 / math.pi, 0, q)
     squirt = scope['get_squirt_angle'](m, .006, -x, 1)
     v = rotate(v, squirt)
-    fixture['cue'].append(dict(x=x, y=y, power=power, phi=phi, expectedV=v.tolist(), expectedW=w.tolist()))
+    fixture['cue'].append(dict(x=x, y=y, cueSpeed=v0, phi=phi, expectedV=v.tolist(), expectedW=w.tolist()))
 for v1, w1, v2, w2 in [([2, .4, 0], [2, 30, 20], [-.2, .1, 0], [-3, 2, -12]), ([1, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0])]:
     n = np.array([1., 0, 0])
     rel = scope['surface_velocity_vw'](np.array([0., v1[1], 0]), np.array(w1), n, r) - scope['surface_velocity_vw'](np.array([0., v2[1], 0]), np.array(w2), -n, r)

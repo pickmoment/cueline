@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Move, MoveHorizontal, MoveVertical } from 'lucide-react';
-import type { Ball, Point } from './engine';
+import { H, W, type Ball, type Point } from './engine';
 import { cueLayout } from './cueLayout';
 import { cueTipName } from './billiardLanguage';
 import type { ShotSettings } from './simulation';
@@ -67,7 +67,12 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
           }
         }
       });
-      const next = shotButtonPosition(rect.width, rect.height, cuePoint, buttPoint, aimPoint, obstacles);
+      const corners = [{ x: 0, y: 0 }, { x: W, y: 0 }, { x: 0, y: H }, { x: W, y: H }].map(screen);
+      const felt = {
+        left: Math.min(...corners.map(point => point.x)), right: Math.max(...corners.map(point => point.x)),
+        top: Math.min(...corners.map(point => point.y)), bottom: Math.max(...corners.map(point => point.y)),
+      };
+      const next = shotButtonPosition(rect.width, rect.height, cuePoint, buttPoint, aimPoint, obstacles, felt);
       setPosition(old => old && Math.hypot(next.x - old.x, next.y - old.y) < .5 ? old : next);
     };
     const observer = new ResizeObserver(update); observer.observe(root);

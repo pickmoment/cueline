@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import reference from './fixtures/pooltool-reference.json';
-import { advanceClothBall, clothCollisionTime, clothCushionTime, clothMotion, applyCloth, BALL_MASS, BALL_RADIUS, collisionTime, contactSlip, cueSpeedForPower, defaultPhysics, driftBall, GRAVITY, kineticEnergy, motionState, resolveBallCollision, resolveCushion, stationaryBall, strikeBall } from './physics';
+import { advanceClothBall, clothCollisionTime, clothCushionTime, clothMotion, applyCloth, BALL_MASS, BALL_RADIUS, collisionTime, contactSlip, cueSpeedForPower, defaultPhysics, driftBall, GRAVITY, kineticEnergy, motionState, resolveBallCollision, resolveCushion, stationaryBall, strikeBall, strikeBallAtSpeed } from './physics';
 const setBody = (v: number[], w: number[]) => Object.assign(stationaryBall(1, .6), { vx: v[0], vy: v[1], wx: w[0], wy: w[1], wz: w[2] });
 const compare = (actual: number[], expected: number[]) => actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 10));
 
@@ -15,7 +15,7 @@ describe('numerical parity against upstream pooltool equations', () => {
     compare([body.vx, body.vy, 0], test.expectedV); compare([body.wx, body.wy, body.wz], test.expectedW);
   });
   for (const [i, test] of reference.cue.entries()) it(`matches point cue impulse and squirt reference ${i + 1}`, () => {
-    const body = stationaryBall(1, .6); strikeBall(body, Math.cos(test.phi), Math.sin(test.phi), test.x, test.y, test.power, defaultPhysics);
+    const body = stationaryBall(1, .6); strikeBallAtSpeed(body, Math.cos(test.phi), Math.sin(test.phi), test.x, test.y, test.cueSpeed, defaultPhysics);
     compare([body.vx, body.vy, 0], test.expectedV); compare([body.wx, body.wy, body.wz], test.expectedW);
   });
   for (const [i, test] of reference.ballCollision.entries()) it(`matches frictional sphere impulse reference ${i + 1}`, () => {
@@ -136,15 +136,39 @@ describe('phase-aware cloth travel and accelerated contact', () => {
 
 
 describe('power range calibration', () => {
-  it('preserves the practice range and smoothly extends the strong-shot range', () => {
-    for (const power of [0, 5, 25, 50, 75]) {
-      expect(cueSpeedForPower(power)).toBeCloseTo(.25 + 3.75 * (power / 100) ** 1.3, 12);
-    }
+  it('keeps delicate low-power shots and the maximum stroke within their established range', () => {
+    expect(cueSpeedForPower(5)).toBeGreaterThan(.3);
+    expect(cueSpeedForPower(5)).toBeLessThan(.34);
+    expect(cueSpeedForPower(10)).toBeCloseTo(.44, 2);
     expect(cueSpeedForPower(100)).toBe(10);
     expect(cueSpeedForPower(150)).toBe(10);
     expect(cueSpeedForPower(-10)).toBe(.25);
+  });
+  it('makes five-point changes distinct throughout the middle range before boost', () => {
+    for (const power of [30, 35, 40, 45, 50, 55, 60, 65, 70]) {
+      const increase = cueSpeedForPower(power + 5) - cueSpeedForPower(power);
+      expect(increase).toBeGreaterThan(.25);
+      expect(increase).toBeLessThan(.4);
+    }
+  });
+  it('remains strictly increasing and smoothly joins boost at 75', () => {
     for (let power = 1; power <= 100; power++) expect(cueSpeedForPower(power)).toBeGreaterThan(cueSpeedForPower(power - 1));
-    expect(cueSpeedForPower(75.001) - cueSpeedForPower(75)).toBeLessThan(.0001);
+    const h = .0001;
+    const leftSlope = (cueSpeedForPower(75) - cueSpeedForPower(75 - h)) / h;
+    const rightSlope = (cueSpeedForPower(75 + h) - cueSpeedForPower(75)) / h;
+    expect(Math.abs(leftSlope - rightSlope)).toBeLessThan(.0001);
     expect(cueSpeedForPower(100) - cueSpeedForPower(99.999)).toBeLessThan(.0001);
+  });
+  it('produces distinctly different free-cloth travel for ten-point middle-range steps', () => {
+    const distances = [40, 50, 60, 70].map(power => {
+      const ball = stationaryBall(0, 0);
+      strikeBall(ball, 1, 0, 0, 0, power, defaultPhysics);
+      advanceClothBall(ball, 1000, defaultPhysics);
+      expect(motionState(ball)).toBe('stationary');
+      return ball.x;
+    });
+    expect(distances[1] / distances[0]).toBeGreaterThan(1.7);
+    expect(distances[2] / distances[1]).toBeGreaterThan(1.6);
+    expect(distances[3] / distances[2]).toBeGreaterThan(1.5);
   });
 });

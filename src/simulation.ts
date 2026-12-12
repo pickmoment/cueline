@@ -1,5 +1,7 @@
+import { resolveContacts, touchingContacts } from './contacts';
+import { advanceSupportedBall, supportedClothStep } from './supportedCloth';
 import { H, R, W, validBalls, type Ball, type Mode, type Point } from './engine';
-import { TABLE_LENGTH, TABLE_WIDTH, BALL_RADIUS, advanceClothBall, clothCollisionTime, clothCushionTime, clothMotion, defaultPhysics, motionState, physicsParams, resolveBallCollision, resolveCushion, stationaryBall, strikeBall, type PhysicsParams, type Quaternion } from './physics';
+import { TABLE_LENGTH, TABLE_WIDTH, BALL_RADIUS, advanceClothBall, clothCollisionTime, clothCushionTime, clothMotion, defaultPhysics, motionState, physicsParams, stationaryBall, strikeBall, type PhysicsParams, type Quaternion } from './physics';
 
 export type ShotSettings = { strokeBias?: number; aimMode: 'object' | 'cushion' | 'free'; cueAngle?: number; cushionWall: 'top' | 'bottom' | 'left' | 'right'; cushionPosition: number; targetId: string; thickness: number; cutSide: -1 | 1; tipX: number; tipY: number; power: number; physics?: PhysicsParams };
 export type ShotEvent = { time: number; kind: 'cushion' | 'ball'; label: string; ballId?: string; position?: Point; railPosition?: Point; impact?: { thickness: number; side: -1 | 1 } };
@@ -77,7 +79,7 @@ export function describeAim(balls: Ball[], settings: ShotSettings, frames: ShotF
   return { status: 'miss', thickness: 0, side };
 }
 
-/** SI rigid spheres: phase-aware analytical cloth travel and accelerated swept contacts. */
+/** SI rigid spheres: analytical free travel, constrained support steps and swept contacts. */
 export function simulateShot(balls: Ball[], mode: Mode, settings: ShotSettings): ShotSimulation {
   if (!validBalls(balls, mode)) throw new Error('Invalid ball positions');
   const { dir, aim } = shotDirection(balls, settings), params = physicsParams(settings.physics);
@@ -96,8 +98,17 @@ export function simulateShot(balls: Ball[], mode: Mode, settings: ShotSettings):
   for (let step = 0; step < maxSteps; step++) {
     let remaining = dt, used = 0, iterations = 0;
     while (remaining > 1e-12) {
-      const motions = state.map(body => clothMotion(body, params));
+      let motions = state.map(body => clothMotion(body, params));
       const interval = Math.min(remaining, ...motions.map(motion => motion.transition));
+      const supported = supportedClothStep(state, motions, interval, params);
+      if (supported) {
+        motions = supported.motions;
+        if (!supported.converged) iterationLimits++;
+      }
+      const advance = (elapsed: number) => state.forEach((body, i) => {
+        if (supported) advanceSupportedBall(body, supported.rates[i], elapsed);
+        else advanceClothBall(body, elapsed, params);
+      });
       let nextTime = interval + 1;
       let collision: { kind: 'ball' | 'wall'; i: number; j: number; nx: number; ny: number; label: string } | null = null;
       for (let i = 0; i < state.length; i++) {
@@ -116,46 +127,61 @@ export function simulateShot(balls: Ball[], mode: Mode, settings: ShotSettings):
         }
       }
       if (!collision || nextTime > interval) {
-        for (const body of state) advanceClothBall(body, interval, params);
+        advance(interval);
         used += interval; remaining = Math.max(0, remaining - interval);
         continue;
       }
-      for (const body of state) advanceClothBall(body, nextTime, params);
+      advance(nextTime);
       used += nextTime; remaining = Math.max(0, remaining - nextTime);
-      const contact = collision as { kind: 'ball' | 'wall'; i: number; j: number; nx: number; ny: number; label: string };
-      const a = state[contact.i], at = step * dt + used;
-      collisionCount++;
-      if (contact.kind === 'wall') {
-        const incomingVx = a.vx, incomingVy = a.vy;
-        soundEvents.push({ time: at, kind: 'cushion', speed: Math.max(0, a.vx * contact.nx + a.vy * contact.ny) });
-        resolveCushion(a, contact.nx, contact.ny, params);
-        // Keep round-off at exact boundaries from generating a duplicate event.
-        a.x = Math.max(BALL_RADIUS, Math.min(TABLE_LENGTH - BALL_RADIUS, a.x));
-        a.y = Math.max(BALL_RADIUS, Math.min(TABLE_WIDTH - BALL_RADIUS, a.y));
-        if (contact.i === 0) {
-          cushions++;
-          const position = { x: a.x / scale, y: H - a.y / scale };
-          const vx = incomingVx / scale, vy = -incomingVy / scale;
-          const extension = contact.label === '위' ? (-30 - position.y) / vy : contact.label === '아래' ? (H + 30 - position.y) / vy : contact.label === '왼쪽' ? (-30 - position.x) / vx : (W + 30 - position.x) / vx;
-          events.push({ time: at, kind: 'cushion', label: contact.label, position, railPosition: { x: position.x + vx * extension, y: position.y + vy * extension } });
-        }
-      } else {
-        const b = state[contact.j];
-        ballCollisions.push({ time: at, ballIds: [balls[contact.i].id, balls[contact.j].id], position: { x: (a.x + b.x) / (2 * scale), y: H - (a.y + b.y) / (2 * scale) } });
-        const incomingX = a.vx - b.vx, incomingY = a.vy - b.vy;
-        const speed = Math.hypot(incomingX, incomingY);
-        soundEvents.push({ time: at, kind: 'ball', speed: Math.max(0, (incomingX * (b.x - a.x) + incomingY * (b.y - a.y)) / (2 * BALL_RADIUS)) });
-        const signedOffset = speed > 1e-12 ? (incomingX * (b.y - a.y) - incomingY * (b.x - a.x)) / (speed * 2 * BALL_RADIUS) : 0;
-        const impact = { thickness: Math.max(0, Math.min(1, 1 - Math.abs(signedOffset))), side: (signedOffset < 0 ? -1 : 1) as -1 | 1 };
-        resolveBallCollision(a, b, params);
-        if (contact.i === 0) {
-          const id = balls[contact.j].id;
-          events.push({ time: at, kind: 'ball', label: balls[contact.j].label, ballId: id, impact });
-          if (id === 'white') foul = true;
-          const isTarget = mode === '3' ? id !== 'white' : id.startsWith('red');
-          if (isTarget && !objectHits.includes(id)) {
-            objectHits.push(id);
-            if (objectHits.length === 2) { cushionCount = cushions; success = mode === '4' || cushions >= 3; }
+      const at = step * dt + used;
+      const contacts = touchingContacts(state);
+      const incoming = state.map(body => ({ ...body }));
+      const resolved = resolveContacts(state, contacts, params);
+      if (!resolved.converged) iterationLimits++;
+      // Record every simultaneous impact from the same pre-impact state.
+      // At a shared timestamp rail contacts precede ball contacts for cushion counting.
+      const ordered = resolved.active.map(index => contacts[index]).sort((a, b) => Number(b.kind === 'wall') - Number(a.kind === 'wall'));
+      for (const simultaneous of ordered) {
+        const contact = simultaneous.kind === 'wall'
+          ? { ...simultaneous, label: simultaneous.nx > 0 ? '오른쪽' : simultaneous.nx < 0 ? '왼쪽' : simultaneous.ny > 0 ? '위' : '아래' }
+          : simultaneous;
+        const a = incoming[contact.i];
+        collisionCount++;
+        if (contact.kind === 'wall') {
+          const incomingVx = a.vx, incomingVy = a.vy;
+          soundEvents.push({ time: at, kind: 'cushion', speed: Math.max(0, a.vx * contact.nx + a.vy * contact.ny) });
+          // Keep round-off at exact boundaries from generating a duplicate event.
+          state[contact.i].x = a.x = Math.max(BALL_RADIUS, Math.min(TABLE_LENGTH - BALL_RADIUS, a.x));
+          state[contact.i].y = a.y = Math.max(BALL_RADIUS, Math.min(TABLE_WIDTH - BALL_RADIUS, a.y));
+          if (contact.i === 0) {
+            cushions++;
+            const position = { x: a.x / scale, y: H - a.y / scale };
+            const vx = incomingVx / scale, vy = -incomingVy / scale;
+            // A resting rail support can carry impulse without an incoming ray.
+            let railPosition: Point | undefined;
+            if (incomingVx * contact.nx + incomingVy * contact.ny > 1e-12) {
+              const extension = contact.label === '위' ? (-30 - position.y) / vy : contact.label === '아래' ? (H + 30 - position.y) / vy : contact.label === '왼쪽' ? (-30 - position.x) / vx : (W + 30 - position.x) / vx;
+              railPosition = { x: position.x + vx * extension, y: position.y + vy * extension };
+            }
+            events.push({ time: at, kind: 'cushion', label: contact.label, position, railPosition });
+          }
+        } else {
+          const b = incoming[contact.j];
+          ballCollisions.push({ time: at, ballIds: [balls[contact.i].id, balls[contact.j].id], position: { x: (a.x + b.x) / (2 * scale), y: H - (a.y + b.y) / (2 * scale) } });
+          const incomingX = a.vx - b.vx, incomingY = a.vy - b.vy;
+          const speed = Math.hypot(incomingX, incomingY);
+          soundEvents.push({ time: at, kind: 'ball', speed: Math.max(0, (incomingX * (b.x - a.x) + incomingY * (b.y - a.y)) / (2 * BALL_RADIUS)) });
+          const signedOffset = speed > 1e-12 ? (incomingX * (b.y - a.y) - incomingY * (b.x - a.x)) / (speed * 2 * BALL_RADIUS) : 0;
+          const impact = { thickness: Math.max(0, Math.min(1, 1 - Math.abs(signedOffset))), side: (signedOffset < 0 ? -1 : 1) as -1 | 1 };
+          if (contact.i === 0) {
+            const id = balls[contact.j].id;
+            events.push({ time: at, kind: 'ball', label: balls[contact.j].label, ballId: id, impact });
+            if (id === 'white') foul = true;
+            const isTarget = mode === '3' ? id !== 'white' : id.startsWith('red');
+            if (isTarget && !objectHits.includes(id)) {
+              objectHits.push(id);
+              if (objectHits.length === 2) { cushionCount = cushions; success = mode === '4' || cushions >= 3; }
+            }
           }
         }
       }

@@ -1,0 +1,78 @@
+.tip-strength { --tip-tone: #a3b3a6; position: relative; flex: 0 0 28px; min-width: 0; width: 100%; }
+.tip-strength[data-level=weak] { --tip-tone: #a1d3b9; }
+.tip-strength[data-level=medium] { --tip-tone: #e9d8a1; }
+.tip-strength[data-level=strong] { --tip-tone: #f1ad88; }
+.tip-strength-control, .tip-strength-readout { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 24px; color: var(--tip-tone); font-size: 10px; line-height: 1.3; white-space: nowrap; }
+.tip-strength-control { width: 100%; padding: 0; cursor: pointer; list-style: none; border-radius: 4px; }
+.tip-strength-control:hover, .tip-strength-control:focus-visible { background: #ffffff0a; }
+.tip-strength-control>svg { flex-shrink: 0; opacity: .85; }
+.tip-strength-control:disabled { opacity: .8; cursor: default; }
+.tip-strength-label { overflow: hidden; text-overflow: ellipsis; }
+.tip-strength b { font-variant-numeric: tabular-nums; font-size: inherit; font-weight: 600; flex-shrink: 0; }
+.tip-strength-meter { position: relative; height: 3px; border-radius: 3px; background: #afc4ac26; overflow: visible; }
+.tip-strength-meter>span { display: block; height: 100%; border-radius: inherit; background: var(--tip-tone); }
+.tip-strength-meter>i { position: absolute; top: -1px; left: calc(50% - 1px); width: 2px; height: 5px; background: #59715d; }
+.cue-tip-diagram .tip-maximum-label { fill: #a6b99a; font-size: 8px; }
+.cue-tip-diagram[data-level=strong] .tip-maximum-ring { stroke: #ac684a; stroke-width: 1.5; }
+.cue-tip-diagram[data-level=medium] .tip-maximum-ring { stroke: #8a7948; }
+.table-tip-picker>.tip-strength { flex: 0 0 22px; }
+.table-tip-picker .tip-strength-readout { height: 18px; font-size: 10px; }
+.studio-shell.is-table-fullscreen .table-sight { --lens-height: 116px; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .studio-shell.is-table-fullscreen .table-sight { --lens-height: 104px; }
+  .tip-lens .tip-strength-control { font-size: 9px; gap: 3px; flex-wrap: wrap; align-content: center; row-gap: 0; }
+  .tip-lens .tip-strength-label { flex: 0 0 100%; text-align: center; line-height: 11px; }
+  .tip-lens .tip-strength-control>b { line-height: 11px; }
+}
+
+.tip-fine-hint { color: var(--tip-tone); font-size: 9px; }
+.is-table-fullscreen .tip-strength-control { flex-wrap: wrap; align-content: center; row-gap: 0; font-size: 9px; }
+.is-table-fullscreen .tip-strength-control .tip-strength-label { flex: 0 0 100%; text-align: center; line-height: 11px; }
+.is-table-fullscreen .tip-strength-control>b { line-height: 11px; }
+.modal.tip-adjust-dialog { width: min(410px,calc(100vw - 24px)); padding: 16px; max-height: calc(100dvh - 24px); }
+.tip-adjust-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tip-adjust-head h2 { font-size: 17px; font-weight: 600; }
+.tip-adjust-intro { margin: 6px 0 12px; color: var(--popup-muted); font-size: 12px; line-height: 1.7; }
+.tip-adjust-intro b { color: var(--accent); font-weight: 500; }
+.tip-adjust-stage { display: grid; grid-template-columns: minmax(0,1fr) 132px; align-items: center; gap: 10px; }
+.tip-adjust-diagram { display: block; width: 100%; min-width: 0; max-height: 180px; touch-action: none; cursor: crosshair; }
+.tip-adjust-diagram text { fill: #a8bba2; font-size: 9px; }
+.tip-adjust-pad { display: grid; grid-template-columns: repeat(3,44px); grid-template-rows: repeat(3,44px); }
+.tip-adjust-pad>button { display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid #8f9d7144; border-radius: 7px; color: var(--accent); background: var(--popup-inset); }
+.tip-adjust-pad>button:hover { background: var(--popup-surface); }
+.tip-adjust-pad>button:active { border-color: var(--accent); background: #e9d8a12a; }
+.tip-adjust-up { grid-column: 2; grid-row: 1; }
+.tip-adjust-left { grid-column: 1; grid-row: 2; }
+.tip-adjust-center { grid-column: 2; grid-row: 2; }
+.tip-adjust-center span { font-size: 9px; margin-top: 1px; }
+.tip-adjust-right { grid-column: 3; grid-row: 2; }
+.tip-adjust-down { grid-column: 2; grid-row: 3; }
+.tip-adjust-axes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; text-align: center; }
+.tip-adjust-axes>div { padding: 6px; border-radius: 6px; background: var(--popup-inset); }
+.tip-adjust-axes dt { color: var(--popup-muted); font-size: 10px; }
+.tip-adjust-axes dd { margin: 3px 0 0; color: var(--accent); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip-adjust-dialog>.tip-strength { margin-top: 10px; }
+.tip-adjust-dialog .tip-strength-readout { font-size: 13px; height: 24px; }
+.tip-adjust-distance { text-align: center; margin-top: 10px; color: var(--popup-text); font-size: 12px; line-height: 1.7; }
+.tip-adjust-distance b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.tip-adjust-distance>span { display: block; margin-top: 3px; color: var(--popup-muted); font-size: 10px; }
+.tip-adjust-note { color: var(--popup-muted); font-size: 11px; line-height: 1.8; padding: 10px; margin-top: 12px; border-radius: 8px; background: var(--popup-inset); }
+.tip-adjust-done { width: 100%; min-height: 44px; margin-top: 14px; border-radius: 8px; background: var(--accent); color: #233b29; font-size: 13px; font-weight: 600; }
+@media (orientation: landscape) and (max-height: 600px) {
+  .modal.tip-adjust-dialog { width: min(720px,calc(100vw - 24px)); padding: 12px 16px; }
+  .modal.tip-adjust-dialog[open] { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 0 16px; }
+  .tip-adjust-head, .tip-adjust-intro, .tip-adjust-done { grid-column: 1/-1; }
+  .tip-adjust-stage { grid-column: 1; grid-row: 3/7; }
+  .tip-adjust-axes { grid-column: 2; grid-row: 3; margin-top: 0; }
+  .tip-adjust-dialog>.tip-strength { grid-column: 2; grid-row: 4; }
+  .tip-adjust-distance { grid-column: 2; grid-row: 5; }
+  .tip-adjust-note { grid-column: 2; grid-row: 6; }
+  .tip-adjust-head .icon-button { min-height: 32px; }
+  .tip-adjust-intro { margin: 2px 0 4px; }
+  .tip-adjust-stage { grid-template-columns: minmax(0,1fr) 132px; }
+  .tip-adjust-diagram { max-height: 132px; }
+  .tip-adjust-dialog>.tip-strength { margin-top: 4px; }
+  .tip-adjust-distance { margin-top: 5px; }
+  .tip-adjust-note { margin-top: 6px; padding: 6px 8px; }
+  .tip-adjust-done { margin-top: 8px; }
+}
