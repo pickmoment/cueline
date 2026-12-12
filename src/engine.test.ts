@@ -44,3 +44,22 @@ describe('four-ball obstacle clearance', () => {
     }
   });
 });
+
+describe('opening ball layouts', () => {
+  it('places the three-cushion object balls on the head and foot spots', () => {
+    const balls = presets['3'][0].balls;
+    expect(validBalls(balls, '3')).toBe(true);
+    expect(balls[0]).toMatchObject({ color: '#fffdf0', x: W / 4 });
+    expect((balls[0].y - H / 2) * 2.84 / W).toBeCloseTo(.1825, 10);
+    expect(balls[1]).toMatchObject({ x: W * .75, y: H / 2 });
+    expect(balls[2]).toMatchObject({ x: W / 4, y: H / 2 });
+  });
+  it('starts four-ball with two reds on their spots and the opponent behind the foot spot', () => {
+    const balls = presets['4'][0].balls;
+    expect(validBalls(balls, '4')).toBe(true);
+    expect(balls[0]).toMatchObject({ color: '#fffdf0', x: W / 4 });
+    expect(balls[1]).toMatchObject({ x: W / 4, y: H / 2 });
+    expect(balls[2]).toMatchObject({ x: W * .75, y: H / 2 });
+    expect(balls[3]).toMatchObject({ color: '#f2c950', x: W * .875, y: H / 2 });
+  });
+});

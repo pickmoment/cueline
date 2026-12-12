@@ -8,7 +8,7 @@ export type MotionBall = Ball & { rotation?: Quaternion; motion?: ReturnType<typ
 export type ShotFrame = { time: number; balls: MotionBall[]; collision?: boolean };
 export type AimFeedback = { status: 'hit' | 'miss' | 'blocked' | 'short'; thickness: number | null; side: -1 | 1; firstBallLabel?: string };
 export type ShotSimulation = { aimFeedback: AimFeedback | null; frames: ShotFrame[]; events: ShotEvent[]; soundEvents: ShotSoundEvent[]; traces: { id: string; color: string; points: Point[] }[]; duration: number; aim: Point; cushionCount: number; objectHits: string[]; success: boolean; foul: boolean; truncated: boolean; diagnostics: { solverHz: number; collisionCount: number; iterationLimits: number; initialBallSpeed: number; initialCueSpeed: number; squirtDegrees: number } };
-export const defaultShot: ShotSettings = { strokeBias: 0, aimMode: 'object', cushionWall: 'bottom', cushionPosition: 60, targetId: 'red', thickness: .5, cutSide: 1, tipX: -.3, tipY: .25, power: 50, physics: defaultPhysics };
+export const defaultShot: ShotSettings = { strokeBias: 0, aimMode: 'object', cushionWall: 'bottom', cushionPosition: 60, targetId: 'red', thickness: .5, cutSide: 1, tipX: 0, tipY: 0, power: 50, physics: defaultPhysics };
 
 export function shotDirection(balls: Ball[], settings: ShotSettings) {
   const cue = balls[0];

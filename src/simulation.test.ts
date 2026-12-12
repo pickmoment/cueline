@@ -10,6 +10,9 @@ const baseline = { ...defaultShot, thickness: 1, tipX: 0, tipY: 0, power: 50 };
 const pathLength = (points: { x: number; y: number }[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i].x, p.y - points[i].y), 0);
 
 describe('hands-on shot simulation', () => {
+  it('starts with a centered tip and neutral stroke', () => {
+    expect(defaultShot).toMatchObject({ tipX: 0, tipY: 0, strokeBias: 0 });
+  });
   it('aims the cue center two radii away from the selected target', () => {
     const { aim } = shotDirection(straight, { ...baseline, thickness: .5 });
     expect(Math.hypot(aim.x - straight[1].x, aim.y - straight[1].y)).toBeCloseTo(2 * R);
@@ -119,7 +122,7 @@ describe('predicted contact versus geometric aiming thickness', () => {
   });
   it('distinguishes stopping short from an angular miss', () => {
     const balls = presets['3'][0].balls.map(b => ({ ...b }));
-    Object.assign(balls[0], { x: 100, y: 250 }); Object.assign(balls[1], { x: 900, y: 250 });
+    Object.assign(balls[0], { x: 100, y: 250 }); Object.assign(balls[1], { x: 900, y: 250 }); Object.assign(balls[2], { x: 500, y: 400 });
     const result = simulateShot(balls, '3', { ...defaultShot, tipX: 0, tipY: 0, thickness: 1, power: 5 });
     expect(result.aimFeedback?.status).toBe('short');
     expect(result.aimFeedback?.thickness).toBeNull();

@@ -1,5 +1,15 @@
 import type { Point } from './engine';
 
+/** A screen-space anchor beside the rear half of the cue, clear of its drag handles. */
+export function cueControlAnchor(cue: Point, butt: Point): Point {
+  const dx = butt.x - cue.x, dy = butt.y - cue.y;
+  const length = Math.hypot(dx, dy) || 1;
+  let nx = -dy / length, ny = dx / length;
+  if (!dx && !dy) ny = 1;
+  if (ny < 0 || (ny === 0 && nx < 0)) { nx = -nx; ny = -ny; }
+  return { x: (cue.x + butt.x) / 2 + nx * 66, y: (cue.y + butt.y) / 2 + ny * 66 };
+}
+
 /** Place screen-space controls near the cue without covering balls or cue handles. */
 export function tableControlPosition(width: number, height: number, preferred: Point, obstacles: Point[], size = { width: 208, height: 70 }) {
   const controlWidth = Math.min(size.width, Math.max(0, width - 12)), controlHeight = size.height;

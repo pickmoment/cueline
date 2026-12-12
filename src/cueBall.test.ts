@@ -21,8 +21,8 @@ describe('cue ball selection', () => {
     const balls = selectCueBall(presets['3'][0].balls, '3', 'yellow');
     const result = simulateShot(balls, '3', { ...defaultShot, targetId: 'yellow', thickness: 1, tipX: 0, tipY: 0 });
     expect(balls[0].color).toBe('#f2c950');
-    expect(result.frames[0].balls[0].x).toBeCloseTo(730, 8);
-    expect(result.frames[1].balls[0].x).toBeLessThan(730);
+    expect(result.frames[0].balls[0].x).toBeCloseTo(balls[0].x, 8);
+    expect(result.frames[1].balls[0].y).toBeGreaterThan(balls[0].y);
     expect(result.events[0].ballId).toBe('yellow');
     expect(result.foul).toBe(false);
   });

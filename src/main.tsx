@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Bookmark, Check, CircleHelp, ChevronRight, Maximize2, Minimize2, PanelBottomClose, PanelBottomOpen, MoreHorizontal, Settings2, Sparkles, Route as RouteIcon, RotateCcw, Pause, Play, Crosshair, Share2, Trash2, Undo2, Volume2, VolumeX, X } from 'lucide-react';
+import { Bookmark, Check, CircleHelp, ChevronRight, Eye, EyeOff, Maximize2, Minimize2, PanelBottomClose, PanelBottomOpen, MoreHorizontal, Settings2, Shuffle, Sparkles, Route as RouteIcon, RotateCcw, Pause, Play, Crosshair, Share2, Trash2, Undo2, Volume2, VolumeX, X } from 'lucide-react';
 import { distance, H, presets, R, validBalls, W, type Ball, type Mode, type Point } from './engine';
 import { defaultShot, shotDirection, type MotionBall, type ShotSettings } from './simulation';
 import useShotSimulation from './useShotSimulation';
@@ -10,6 +10,7 @@ import ShotController from './ShotController';
 import BallPositionControls from './BallPositionControls';
 import { prepareNextShot } from './nextShot';
 import { normalizeCueAngle } from './cueControls';
+import { randomBallLayout } from './randomLayout';
 import { selectCueBall, selectedCueColor, type CueBallColor } from './cueBall';
 import { createStrokeProfile, physicalShotSettings, strokeBias, type StrokeMotion } from './strokes';
 import { advanceShotPlayback, type ShotPlayback } from './shotPlayback';
@@ -73,11 +74,15 @@ function App() {
   const [speed, setSpeed] = useState(1);
   const [showPath, setShowPath] = useState(true);
   const [expanded, setExpanded] = useState(false);
+  const [showFullscreenSight, setShowFullscreenSight] = useState(true);
+  const [showFullscreenControls, setShowFullscreenControls] = useState(false);
   const [browserFullscreen, setBrowserFullscreen] = useState(false);
   const [recommendationsOpen, setRecommendationsOpen] = useState(false);
   const [selectedRecommendationId, setSelectedRecommendationId] = useState<string | null>(null);
+  const [previewRecommendationId, setPreviewRecommendationId] = useState<string | null>(null);
   const recommendations = useRecommendations(balls, mode, settings);
   const selectedRecommendation = recommendations.shots.find(shot => shot.id === selectedRecommendationId && JSON.stringify(physicalShotSettings(shot.settings)) === JSON.stringify(physicalShotSettings(settings))) ?? null;
+  const previewRecommendation = recommendations.shots.find(shot => shot.id === previewRecommendationId) ?? null;
   const [activeBall, setActiveBall] = useState('cue');
   const [history, setHistory] = useState<Ball[][]>([]);
   const [presetIndex, setPresetIndex] = useState<number | null>(initial.shared ? null : 0);
@@ -89,7 +94,8 @@ function App() {
   const menuRef = useRef<HTMLDetailsElement>(null);
   const playable = !!result && !adjusting && !pending && !error;
 
-  useEffect(() => { setSelectedRecommendationId(null); }, [recommendations.key]);
+  useEffect(() => { setSelectedRecommendationId(null); setPreviewRecommendationId(null); }, [recommendations.key]);
+  useEffect(() => { setPreviewRecommendationId(null); }, [settings]);
   useEffect(() => {
     if (recommendationsOpen && !recommendations.pending && !recommendations.searched) recommendations.start();
   }, [recommendationsOpen, recommendations.key]);
@@ -102,12 +108,13 @@ function App() {
   useEffect(() => {
     if (!expanded) return;
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setExpanded(false);
+      if (event.key !== 'Escape' || modal) return;
+      if (recommendationsOpen) setRecommendationsOpen(false);
+      else setExpanded(false);
     };
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
-  }, [expanded]);
+  }, [expanded, recommendationsOpen, modal]);
   function toggleTableFullscreen() {
     if (!expanded) { closeMenu(); setRecommendationsOpen(false); }
     setExpanded(value => !value);
@@ -176,6 +183,14 @@ function App() {
     setSettings(old => freeSettings(next, { ...old, targetId: 'red' }));
     setMode(nextMode); setBalls(next); setPresetIndex(index); setHistory([]); setActiveBall('cue');
   }
+  function randomizeBalls() {
+    if (adjusting || strokeMotion) return;
+    const next = randomBallLayout(balls);
+    resetShot(); remember(balls); setBalls(next);
+    setSettings(old => freeSettings(next, { ...old, targetId: 'red' }));
+    setPresetIndex(null); setActiveBall('cue'); setSelectedRecommendationId(null);
+    setToast('공을 랜덤으로 배치했어요.');
+  }
   function moveBall(id: string, point: Point) {
     const next = { x: Math.max(R + 1, Math.min(W - R - 1, point.x)), y: Math.max(R + 1, Math.min(H - R - 1, point.y)) };
     if (balls.some(b => b.id !== id && distance(b, next) < 2 * R + 1)) return;
@@ -230,8 +245,12 @@ function App() {
       return { ...ball, x: ball.x + (next.x - ball.x) * amount, y: ball.y + (next.y - ball.y) * amount, rotation, speed: (ball.speed ?? 0) + ((next.speed ?? 0) - (ball.speed ?? 0)) * amount };
     });
   }
+  function previewRecommendedShot(shot: RecommendedShot | null) {
+    setPreviewRecommendationId(shot?.id ?? null);
+    if (shot) { resetShot(); setShowPath(true); }
+  }
   function applyRecommendation(shot: RecommendedShot) {
-    resetShot(); setSettings({ ...shot.settings, strokeBias: strokeBias(settings) }); setSelectedRecommendationId(shot.id); setShowPath(true); setRecommendationsOpen(false);
+    resetShot(); setPreviewRecommendationId(null); setSettings({ ...shot.settings, strokeBias: strokeBias(settings) }); setSelectedRecommendationId(shot.id); setShowPath(true); setRecommendationsOpen(false);
   }
   function changeCueBall(color: CueBallColor) {
     if (locked || selectedCueColor(balls) === color) return;
@@ -244,7 +263,7 @@ function App() {
     const next = prepareNextShot(balls, displayBalls, mode, settings);
     if (!next) { setToast('공이 맞닿는 순간이에요. 재생 위치를 조금 옮긴 뒤 다시 선택해 주세요.'); return; }
     remember(balls); setBalls(next.balls); setSettings(next.settings); setPresetIndex(null); resetShot();
-    setToast('현재 위치에서 멈췄어요. 큐 방향과 당점을 정한 뒤 하단 치기 버튼을 누르세요.');
+    setToast('');
   }
   function closeMenu() { if (menuRef.current) menuRef.current.open = false; }
   function openModal(next: typeof modal) { closeMenu(); setModal(next); }
@@ -264,15 +283,15 @@ function App() {
     catch { setToast('브라우저 저장소를 사용할 수 없어요.'); }
   }
   const browserFullscreenButton = <button className="header-icon native-fullscreen-toggle" aria-label={browserFullscreen ? '전체 화면 닫기' : '전체 화면'} aria-pressed={browserFullscreen} title={browserFullscreen ? '일반 전체 화면 닫기' : '컨트롤러를 포함한 전체 화면'} disabled={adjusting} onClick={toggleBrowserFullscreen}>{browserFullscreen ? <Minimize2 size={17}/> : <Maximize2 size={15}/>}</button>;
-  return <div className={`studio-shell ${expanded ? 'is-table-fullscreen' : ''}`}>
+  return <div className={`studio-shell ${expanded ? 'is-table-fullscreen' : ''} ${!showFullscreenSight ? 'is-fullscreen-sight-hidden' : ''} ${showFullscreenControls ? 'is-fullscreen-controls-visible' : ''}`}>
     <header className="studio-header"><a className="brand" href={window.location.pathname} aria-label="Cueline 처음으로"><span className="brand-mark"><i/><i/><i/></span><span className="brand-name">cueline<span className="brand-dot">.</span></span></a><div className="studio-mode" aria-label="당구 종목">{(['3', '4'] as Mode[]).map(next => <button key={next} className={mode === next ? 'active' : ''} aria-pressed={mode === next} onClick={() => { if (mode !== next) loadPreset(next, 0); }}>{next}구 <span>{next === '3' ? '쓰리쿠션' : '사구'}</span></button>)}</div>
       <div className="studio-header-actions"><select className="table-orientation" aria-label="당구대 방향" title="당구대 방향 선택" value={orientation} disabled={adjusting} onChange={event => setOrientation(event.target.value as TableOrientation)}><option value="auto">자동</option><option value="landscape">가로</option><option value="portrait">세로</option></select>{browserFullscreenButton}<button className="sound-toggle" aria-label={soundEnabled ? '소리 끄기' : '소리 켜기'} aria-pressed={soundEnabled} title={soundEnabled ? '소리 끄기' : '소리 켜기'} onClick={toggleSound}>{soundEnabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}</button><details className="studio-more" ref={menuRef} onKeyDown={e => { if (e.key === 'Escape') closeMenu(); }}><summary aria-label="더보기"><MoreHorizontal size={21}/><span>더보기</span></summary><div><button onClick={() => openModal('save')}><Bookmark size={15}/>배치 저장</button><button onClick={() => openModal('saved')}><Bookmark size={15}/>저장한 배치 <small>{saved.length}</small></button><button onClick={share}><Share2 size={15}/>배치 공유</button><button onClick={() => { closeMenu(); const index = ((presetIndex ?? -1) + 1) % presets[mode].length; loadPreset(mode, index); setToast(presets[mode][index].name); }}><RotateCcw size={15}/>다른 연습 배치</button><button onClick={() => openModal('position')} disabled={locked}><span className="menu-question" aria-hidden="true">↔</span>공 위치 미세 조정</button><button onClick={() => openModal('table')}><Settings2 size={15}/>샷 · 테이블 설정</button><button onClick={() => openModal('help')}><span className="menu-question" aria-hidden="true">?</span>사용법</button></div></details></div>
     </header>
     <main className="studio-main"><h1 className="sr-only">당구대에서 배우는 당구 연습실</h1>
 
-      <div className={`practice-grid studio-practice-grid table-only-workspace ${expanded ? 'is-fullscreen' : ''}`}>
-        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="recommendation-trigger" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><button className="help-trigger" onClick={() => openModal('help')} aria-label="사용법" title="공 선택·당점 조절·샷 조작 사용법"><CircleHelp size={16}/><span>사용법</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><button aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button><button className="fullscreen-toggle" aria-label={expanded ? '당구대 전용 보기 닫기' : '당구대만 보기'} aria-pressed={expanded} title={expanded ? '당구대 전용 보기 닫기 · Esc' : '당구대만 크게 보기'} disabled={adjusting} onClick={toggleTableFullscreen}>{expanded ? <PanelBottomOpen size={17}/> : <PanelBottomClose size={17}/>}</button>{expanded && browserFullscreenButton}</div></div>
-          <BilliardTable onCueSelect={changeCueBall} orientation={orientation} onShoot={runShot} strokeMotion={strokeMotion} adjusting={adjusting} onAdjustingChange={setAdjusting} settings={settings} onCueChange={change => setSettings(old => ({ ...old, ...change }))} balls={balls} displayBalls={displayBalls} mode={mode} simulation={result} hasShot={hasShot} pending={pending} playing={playing} showPath={showPath} recommendation={selectedRecommendation} svgRef={tableRef} onMove={moveBall} onCommit={remember} onSelect={setActiveBall}/>
+      <div className={`practice-grid studio-practice-grid table-only-workspace ${expanded ? 'is-fullscreen' : ''} ${recommendationsOpen ? 'has-recommendations' : ''}`}>
+        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="recommendation-trigger" aria-label="추천 길" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><button className="help-trigger" onClick={() => openModal('help')} aria-label="사용법" title="공 선택·당점 조절·샷 조작 사용법"><CircleHelp size={16}/><span>사용법</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><button className="randomize-toggle" aria-label="랜덤 배치" title="공 랜덤 배치" disabled={adjusting || !!strokeMotion} onClick={randomizeBalls}><Shuffle size={17}/></button>{expanded && <button className="fullscreen-recommendation-toggle" aria-label="추천 길" title="추천 길" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={adjusting || !!strokeMotion} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={17}/></button>}<button aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button>{expanded && <button className="fullscreen-controls-toggle" aria-label={showFullscreenControls ? '정밀 조절 숨기기' : '정밀 조절 보기'} aria-pressed={showFullscreenControls} aria-controls="precision-controls" title={showFullscreenControls ? '정밀 조절 숨기기' : '정밀 조절 보기'} disabled={adjusting} onClick={() => setShowFullscreenControls(value => !value)}><Settings2 size={18}/></button>}{expanded && <button className="fullscreen-sight-toggle" aria-label={showFullscreenSight ? '타구점뷰 숨기기' : '타구점뷰 보기'} aria-pressed={showFullscreenSight} aria-controls="table-sights" title={showFullscreenSight ? '타구점뷰 숨기기' : '타구점뷰 보기'} disabled={adjusting} onClick={() => setShowFullscreenSight(value => !value)}>{showFullscreenSight ? <Eye size={18}/> : <EyeOff size={18}/>}</button>}<button className="fullscreen-toggle" aria-label={expanded ? '당구대 전용 보기 닫기' : '당구대만 보기'} aria-pressed={expanded} title={expanded ? '당구대 전용 보기 닫기 · Esc' : '당구대만 크게 보기'} disabled={adjusting} onClick={toggleTableFullscreen}>{expanded ? <PanelBottomOpen size={17}/> : <PanelBottomClose size={17}/>}</button>{expanded && browserFullscreenButton}</div></div>
+          <BilliardTable onCueSelect={changeCueBall} orientation={orientation} onShoot={runShot} strokeMotion={strokeMotion} adjusting={adjusting} onAdjustingChange={setAdjusting} settings={settings} onCueChange={change => setSettings(old => ({ ...old, ...change }))} balls={balls} displayBalls={displayBalls} mode={mode} simulation={result} hasShot={hasShot} pending={pending} playing={playing} showPath={showPath} recommendation={previewRecommendation ?? selectedRecommendation} recommendationPreview={!!previewRecommendation} svgRef={tableRef} onMove={moveBall} onCommit={remember} onSelect={setActiveBall}/>
           {expanded && (hasShot || strokeMotion) && <div className="table-fullscreen-replay" role="group" aria-label="전체 화면 샷 조작">
             <button aria-label={playing ? '일시정지' : progress >= 1 ? '다시 재생' : '계속 재생'} disabled={!playable} onClick={() => { if (progress >= 1 && !strokeMotion) runShot(); else setPlaying(value => !value); }}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button>
             <button disabled={!hasShot || !playable} onClick={aimFromCurrentPosition}><Crosshair size={16}/>이어서 치기</button>
@@ -283,7 +302,7 @@ function App() {
 
         </section>
 
-        {recommendationsOpen && <RecommendationPanel shots={recommendations.shots} checked={recommendations.checked} pending={recommendations.pending} error={recommendations.error} selectedId={selectedRecommendation?.id ?? null} onApply={applyRecommendation} onSearch={recommendations.start} onCancel={recommendations.cancel} onClear={() => setSelectedRecommendationId(null)} onClose={() => setRecommendationsOpen(false)} onTheory={() => setModal('theory')}>{hasShot && <ManualOutcome result={result} hasShot={hasShot} progress={progress} mode={mode}/>}</RecommendationPanel>}
+        {recommendationsOpen && <RecommendationPanel shots={recommendations.shots} checked={recommendations.checked} pending={recommendations.pending} error={recommendations.error} selectedId={selectedRecommendation?.id ?? null} previewId={previewRecommendationId} onPreview={previewRecommendedShot} onApply={applyRecommendation} onSearch={() => { setPreviewRecommendationId(null); recommendations.start(); }} onCancel={recommendations.cancel} onClear={() => { setSelectedRecommendationId(null); setPreviewRecommendationId(null); }} onClose={() => setRecommendationsOpen(false)} onTheory={() => setModal('theory')}>{hasShot && <ManualOutcome result={result} hasShot={hasShot} progress={progress} mode={mode}/>}</RecommendationPanel>}
 
       </div>
     </main>

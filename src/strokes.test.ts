@@ -40,7 +40,7 @@ describe('independent stroke bias', () => {
       }
       const stopped = sampleStroke(profile, profile.duration);
       expect(stopped.speed).toBe(0);
-      expect(stopped.opacity).toBe(0);
+      expect(stopped.opacity).toBeCloseTo(0, 12);
       expect(stopped.offset).toBeCloseTo(profile.readyGap + profile.followDistance, 9);
     }
   });

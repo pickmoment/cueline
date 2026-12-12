@@ -86,14 +86,16 @@ export function findRoutes(balls: Ball[], mode: Mode): Route[] {
   }
   return chosen;
 }
+// Break spots on the 2.84 m table; the shooter starts 18.25 cm beside the head spot.
+const breakCueY = H / 2 + W * .1825 / 2.84;
 export const presets: Record<Mode, { name: string; caption: string; balls: Ball[] }[]> = {
   '3': [
-    { name: '첫 번째 쓰리쿠션', caption: '기본 배치', balls: [{ id: 'cue', x: 250, y: 330, color: '#fffdf0', label: '내 공' }, { id: 'red', x: 590, y: 300, color: '#ee6558', label: '빨간 공' }, { id: 'yellow', x: 730, y: 130, color: '#f2c950', label: '노란 공' }] },
+    { name: '3구 초구 배치', caption: '기본 초구 배치', balls: [{ id: 'cue', x: 250, y: breakCueY, color: '#fffdf0', label: '내 공' }, { id: 'red', x: 750, y: 250, color: '#ee6558', label: '빨간 공' }, { id: 'yellow', x: 250, y: 250, color: '#f2c950', label: '노란 공' }] },
     { name: '반대편으로 길게', caption: '응용 배치', balls: [{ id: 'cue', x: 220, y: 150, color: '#fffdf0', label: '내 공' }, { id: 'red', x: 670, y: 170, color: '#ee6558', label: '빨간 공' }, { id: 'yellow', x: 400, y: 360, color: '#f2c950', label: '노란 공' }] },
     { name: '모서리에서 시작', caption: '도전 배치', balls: [{ id: 'cue', x: 150, y: 400, color: '#fffdf0', label: '내 공' }, { id: 'red', x: 420, y: 260, color: '#ee6558', label: '빨간 공' }, { id: 'yellow', x: 800, y: 340, color: '#f2c950', label: '노란 공' }] }
   ],
   '4': [
-    { name: '두께 감각 익히기', caption: '기본 배치', balls: [{ id: 'cue', x: 250, y: 330, color: '#f2c950', label: '내 공' }, { id: 'red', x: 540, y: 260, color: '#ee6558', label: '빨간 공 A' }, { id: 'red2', x: 730, y: 150, color: '#d94c43', label: '빨간 공 B' }, { id: 'white', x: 800, y: 390, color: '#fffdf0', label: '상대 공' }] },
+    { name: '4구 초구 배치', caption: '기본 초구 배치', balls: [{ id: 'cue', x: 250, y: breakCueY, color: '#fffdf0', label: '내 공' }, { id: 'red', x: 250, y: 250, color: '#ee6558', label: '빨간 공 A' }, { id: 'red2', x: 750, y: 250, color: '#d94c43', label: '빨간 공 B' }, { id: 'white', x: 875, y: 250, color: '#f2c950', label: '상대 공' }] },
     { name: '쿠션을 활용하기', caption: '응용 배치', balls: [{ id: 'cue', x: 240, y: 170, color: '#f2c950', label: '내 공' }, { id: 'red', x: 600, y: 190, color: '#ee6558', label: '빨간 공 A' }, { id: 'red2', x: 380, y: 380, color: '#d94c43', label: '빨간 공 B' }, { id: 'white', x: 820, y: 320, color: '#fffdf0', label: '상대 공' }] },
     { name: '가까운 공 연결하기', caption: '도전 배치', balls: [{ id: 'cue', x: 280, y: 340, color: '#f2c950', label: '내 공' }, { id: 'red', x: 480, y: 260, color: '#ee6558', label: '빨간 공 A' }, { id: 'red2', x: 620, y: 320, color: '#d94c43', label: '빨간 공 B' }, { id: 'white', x: 790, y: 170, color: '#fffdf0', label: '상대 공' }] }
   ]

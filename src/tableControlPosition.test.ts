@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { tableControlPosition } from './tableControlPosition';
+import { cueControlAnchor, tableControlPosition } from './tableControlPosition';
 
 describe('on-table control placement', () => {
   it('keeps the shoot button and stroke presets inside portrait and landscape stages', () => {
@@ -40,6 +40,31 @@ describe('persistent shot panel placement', () => {
         expect(position.x + 248).toBeLessThanOrEqual(width - 6);
         expect(position.y + panelHeight).toBeLessThanOrEqual(height - 6);
       }
+    }
+  });
+});
+
+describe('cue-side shoot button', () => {
+  it('stays beside the cue in horizontal, vertical and rotated views', () => {
+    const cue = { x: 200, y: 200 };
+    for (const butt of [{ x: 100, y: 200 }, { x: 300, y: 200 }, { x: 200, y: 100 }, { x: 200, y: 300 }]) {
+      const anchor = cueControlAnchor(cue, butt);
+      const midpoint = { x: (cue.x + butt.x) / 2, y: (cue.y + butt.y) / 2 };
+      expect(Math.hypot(anchor.x - midpoint.x, anchor.y - midpoint.y)).toBeCloseTo(66);
+      expect((anchor.x - midpoint.x) * (butt.x - cue.x) + (anchor.y - midpoint.y) * (butt.y - cue.y)).toBeCloseTo(0);
+      const position = tableControlPosition(400, 400, anchor, [cue, butt], { width: 52, height: 52 });
+      expect(position.x + 26).toBeCloseTo(anchor.x);
+      expect(position.y + 26).toBeCloseTo(anchor.y);
+    }
+  });
+  it('keeps the compact button reachable at table edges', () => {
+    for (const cue of [{ x: 0, y: 0 }, { x: 308, y: 552 }]) {
+      const butt = { x: cue.x - 50, y: cue.y - 50 };
+      const position = tableControlPosition(308, 552, cueControlAnchor(cue, butt), [cue, butt], { width: 52, height: 52 });
+      expect(position.x).toBeGreaterThanOrEqual(6);
+      expect(position.y).toBeGreaterThanOrEqual(6);
+      expect(position.x + 52).toBeLessThanOrEqual(302);
+      expect(position.y + 52).toBeLessThanOrEqual(546);
     }
   });
 });

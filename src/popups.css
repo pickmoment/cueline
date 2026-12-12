@@ -197,3 +197,30 @@
 .usage-rules p+p { margin-top: 8px; }
 .usage-return { width: 100%; min-height: 44px; margin-top: 20px; border-radius: 9px; background: var(--accent); color: #283a29; font-size: 13px; }
 .usage-return:hover { background: #f4e4b8; }
+
+/* Compact recommendation rows keep the table and other candidates in view. */
+.recommendation-panel.is-compact { padding: 10px; width: min(380px,calc(100% - 16px)); }
+.recommendation-panel.is-compact>header { top: -10px; margin: -10px -10px 0; padding: 2px 6px 2px 12px; gap: 6px; }
+.recommendation-panel.is-compact>header strong { font-size: 14px; }
+.recommendation-panel.is-compact .recommendation-search-status { min-height: 36px; font-size: 11px; gap: 5px; }
+.recommendation-panel.is-compact .recommendation-search-status>button { min-height: 36px; font-size: 11px; padding: 0 4px; }
+.recommendation-panel.is-compact .recommendation-list { gap: 6px; margin-top: 2px; }
+.recommendation-panel.is-compact .recommendation-card { display: grid; grid-template-columns: minmax(0,1fr) auto; border-radius: 8px; padding: 0; }
+.recommendation-panel.is-compact .recommendation-card.is-preview { border-color: #c5b97f; background: #293c2e; }
+.recommendation-panel.is-compact .recommendation-inspect { grid-template-columns: 22px minmax(0,1fr); align-items: center; gap: 7px; min-height: 62px; padding: 8px; }
+.recommendation-panel.is-compact .recommendation-number { width: 22px; height: 22px; font-size: 11px; }
+.recommendation-panel.is-compact .recommendation-card-title { gap: 5px; }
+.recommendation-panel.is-compact .recommendation-card-title strong { gap: 3px; font-size: 12px; }
+.recommendation-panel.is-compact .recommendation-badge { min-height: 18px; padding: 1px 4px; font-size: 10px; }
+.recommendation-panel.is-compact .recommendation-metrics { display: flex; flex-wrap: wrap; gap: 2px 7px; margin-top: 4px; font-size: 10px; line-height: 1.5; color: var(--popup-muted); }
+.recommendation-panel.is-compact .recommendation-metrics>span { display: inline-flex; flex-direction: row; gap: 3px; }
+.recommendation-panel.is-compact .recommendation-metrics b { font-size: 10px; }
+.recommendation-panel.is-compact .recommendation-card-actions { align-self: center; padding: 0 6px 0 0; gap: 0; }
+.recommendation-panel.is-compact .recommendation-apply { min-height: 44px; padding: 0 7px; gap: 1px; font-size: 11px; }
+.recommendation-panel.is-compact .recommendation-card-details { grid-column: 1/-1; border-top: 1px solid var(--popup-border); }
+.recommendation-panel.is-compact .recommendation-card-details>summary { display: flex; align-items: center; min-height: 36px; padding: 4px 10px; cursor: pointer; font-size: 11px; color: var(--accent); }
+.recommendation-panel.is-compact .recommendation-card-details .recommendation-lesson { margin: 0 6px 6px; padding: 10px; }
+.recommendation-panel.is-compact>.billiard-basics { margin: 8px 0 0; padding: 0 8px; border: 0; background: transparent; }
+.recommendation-panel.is-compact>.billiard-basics>summary { min-height: 36px; padding: 4px 0; font-size: 11px; }
+.recommendation-panel.is-compact>footer { margin-top: 4px; padding-top: 8px; font-size: 11px; line-height: 1.6; }
+.recommendation-panel.is-compact>footer small { font-size: 10px; line-height: 1.5; }
