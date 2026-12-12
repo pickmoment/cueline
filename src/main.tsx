@@ -23,8 +23,12 @@ import SystemGuide from './SystemGuide';
 import PracticeHelp from './PracticeHelp';
 import useBilliardAudio from './useBilliardAudio';
 import { rollingLevel, shotAudioCues } from './shotAudio';
-import { canScoreShot, createSoloGame, gameRecordKey, readGameRecords, settleSoloShot, type SoloGame } from './game';
+import { bestGameScore, canScoreShot, createSoloGame, readGameRecords, recordCompletedGame, settleSoloShot, type SoloGame } from './game';
 import SoloGamePanel from './SoloGamePanel';
+import SoloGameRecords from './SoloGameRecords';
+import { advanceVersusTurn, createVersusGame, settleVersusShot, versusCueColor, type VersusGame } from './versus';
+import VersusGamePanel from './VersusGamePanel';
+import { VersusResult, VersusSetup } from './VersusSetup';
 import './styles.css';
 
 type SavedShot = { id: number; name: string; mode: Mode; balls: Ball[] };
@@ -61,7 +65,10 @@ function App() {
   useEffect(() => {
     try { localStorage.setItem('cueline-orientation', orientation); } catch { /* Keep the session choice. */ }
   }, [orientation]);
-  const [game, setGame] = useState<SoloGame | null>(null);
+  const [game, setGame] = useState<SoloGame | VersusGame | null>(null);
+  const [gameKind, setGameKind] = useState<'solo' | 'versus'>('solo');
+  const [versusTargets, setVersusTargets] = useState<[string, string]>(['10', '10']);
+  const [playerNames, setPlayerNames] = useState<[string, string]>(['플레이어 1', '플레이어 2']);
   const [gameInnings, setGameInnings] = useState('10');
   const [gameAssisted, setGameAssisted] = useState(false);
   const [gameRecords, setGameRecords] = useState(readGameRecords);
@@ -277,7 +284,14 @@ function App() {
       if (game.lastShot !== shotRun) return;
       const next = prepareNextShot(balls, result.frames.at(-1)!.balls, mode, settings);
       if (!next) { setToast('다음 배치를 준비할 수 없어요. 게임 메뉴에서 다시 시작해 주세요.'); return; }
-      setBalls(next.balls); setSettings(next.settings); resetShot();
+      if (game.kind === 'versus') {
+        const nextGame = advanceVersusTurn(game);
+        const nextBalls = selectCueBall(next.balls, mode, versusCueColor(nextGame));
+        setGame(nextGame); setBalls(nextBalls);
+        setSettings(nextGame.currentPlayer === game.currentPlayer ? next.settings : freeSettings(nextBalls, defaultShot));
+        setRecommendationsOpen(false); setSelectedRecommendationId(null); setPreviewRecommendationId(null);
+      } else { setBalls(next.balls); setSettings(next.settings); }
+      resetShot();
       return;
     }
     setPlaying(false);
@@ -289,26 +303,32 @@ function App() {
   const gameShotComplete = !!game && hasShot && progress >= 1 && !strokeMotion && !!result;
   const gameShotInvalid = gameShotComplete && !canScoreShot(result!);
   const gameNextDisabled = !!game && (!gameShotComplete || game.finished || (!gameShotInvalid && game.lastShot !== shotRun));
-  const gameNextLabel = gameShotInvalid ? '샷 다시 시도' : game?.finished ? '도전 완료' : game?.run ? '이어서 치기' : '다음 이닝';
+  const gameNextLabel = gameShotInvalid ? '샷 다시 시도' : game?.finished ? game.kind === 'versus' ? '대전 완료' : '도전 완료'
+    : game?.kind === 'versus' ? game.turnEnded ? '차례 넘기기' : '이어서 치기'
+    : game?.run ? '이어서 치기' : '다음 이닝';
   useEffect(() => {
     if (!gameShotComplete || !result) return;
-    setGame(current => current ? settleSoloShot(current, result, shotRun) : current);
+    setGame(current => current ? current.kind === 'versus' ? settleVersusShot(current, result, shotRun) : settleSoloShot(current, result, shotRun) : current);
   }, [gameShotComplete, result, shotRun]);
   useEffect(() => {
     if (!game?.finished) return;
-    const key = gameRecordKey(game);
-    const next = { ...gameRecords, [key]: Math.max(gameRecords[key] ?? 0, game.score) };
-    setGameRecords(next);
-    try { localStorage.setItem('cueline-game-records', JSON.stringify(next)); }
-    catch { setToast('최고 기록을 저장하지 못했어요. 이번 기록은 이 화면에서 확인할 수 있어요.'); }
+    if (game.kind === 'solo') {
+      const next = recordCompletedGame(gameRecords, game);
+      setGameRecords(next);
+      try { localStorage.setItem('cueline-game-records', JSON.stringify(next)); }
+      catch { setToast('도전 기록을 저장하지 못했어요. 이번 기록은 이 화면에서 확인할 수 있어요.'); }
+    }
     setModal('game');
   }, [game?.finished]);
   function startGame() {
+    const kind = game?.kind ?? gameKind;
     const innings = Number(gameInnings);
-    if (!Number.isInteger(innings) || innings < 1 || innings > 100) return;
+    const targets: [number, number] = [Number(versusTargets[0]), Number(versusTargets[1])];
+    const limits = kind === 'solo' ? [innings] : targets;
+    if (limits.some(limit => !Number.isInteger(limit) || limit < 1 || limit > 100)) return;
     if (!game) practiceSnapshot.current = { balls, settings, mode, showPath, presetIndex };
-    const next = selectCueBall(presets[mode][0].balls, mode, selectedCueColor(balls));
-    resetShot(); setAdjusting(false); setGame(createSoloGame(mode, innings, gameAssisted));
+    const next = selectCueBall(presets[mode][0].balls, mode, kind === 'versus' ? 'white' : selectedCueColor(balls));
+    resetShot(); setAdjusting(false); setGame(kind === 'versus' ? createVersusGame(mode, targets, gameAssisted, playerNames) : createSoloGame(mode, innings, gameAssisted));
     setBalls(next); setSettings(freeSettings(next, defaultShot)); setPresetIndex(0); setHistory([]);
     setShowPath(gameAssisted); setRecommendationsOpen(false); setSelectedRecommendationId(null); setPreviewRecommendationId(null);
     setActiveBall('cue'); setModal(null);
@@ -345,13 +365,13 @@ function App() {
   const browserFullscreenButton = <button className="header-icon native-fullscreen-toggle" aria-label={browserFullscreen ? '전체 화면 닫기' : '전체 화면'} aria-pressed={browserFullscreen} title={browserFullscreen ? '일반 전체 화면 닫기' : '컨트롤러를 포함한 전체 화면'} disabled={adjusting} onClick={toggleBrowserFullscreen}>{browserFullscreen ? <Minimize2 size={17}/> : <Maximize2 size={15}/>}</button>;
   return <div className={`studio-shell ${game ? 'is-game' : ''} ${expanded ? 'is-table-fullscreen' : ''} ${!showFullscreenSight ? 'is-fullscreen-sight-hidden' : ''} ${showFullscreenControls ? 'is-fullscreen-controls-visible' : ''}`}>
     <header className="studio-header"><a className="brand" href={window.location.pathname} aria-label="Cueline 처음으로"><span className="brand-mark"><i/><i/><i/></span><span className="brand-name">cueline<span className="brand-dot">.</span></span></a><div className="studio-mode" aria-label="당구 종목">{(['3', '4'] as Mode[]).map(next => <button key={next} disabled={!!game} className={mode === next ? 'active' : ''} aria-pressed={mode === next} onClick={() => { if (mode !== next) loadPreset(next, 0); }}>{next}구 <span>{next === '3' ? '쓰리쿠션' : '사구'}</span></button>)}</div>
-      <div className="studio-header-actions"><select className="table-orientation" aria-label="당구대 방향" title="당구대 방향 선택" value={orientation} disabled={adjusting} onChange={event => setOrientation(event.target.value as TableOrientation)}><option value="auto">자동</option><option value="landscape">가로</option><option value="portrait">세로</option></select>{browserFullscreenButton}<button className="sound-toggle" aria-label={soundEnabled ? '소리 끄기' : '소리 켜기'} aria-pressed={soundEnabled} title={soundEnabled ? '소리 끄기' : '소리 켜기'} onClick={toggleSound}>{soundEnabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}</button><details className="studio-more" ref={menuRef} onKeyDown={e => { if (e.key === 'Escape') closeMenu(); }}><summary aria-label="더보기"><MoreHorizontal size={21}/><span>더보기</span></summary><div><button onClick={() => openModal('game')}><Trophy size={15}/>{game ? '게임 메뉴' : '혼자 도전'}</button><button onClick={() => openModal('save')}><Bookmark size={15}/>배치 저장</button><button disabled={!!game} onClick={() => openModal('saved')}><Bookmark size={15}/>저장한 배치 <small>{saved.length}</small></button><button onClick={share}><Share2 size={15}/>배치 공유</button><button disabled={!!game} onClick={() => { closeMenu(); const index = ((presetIndex ?? -1) + 1) % presets[mode].length; loadPreset(mode, index); setToast(presets[mode][index].name); }}><RotateCcw size={15}/>다른 연습 배치</button><button onClick={() => openModal('position')} disabled={locked || !!game}><span className="menu-question" aria-hidden="true">↔</span>공 위치 미세 조정</button><button disabled={!!game} onClick={() => openModal('table')}><Settings2 size={15}/>샷 · 테이블 설정</button><button onClick={() => openModal('help')}><span className="menu-question" aria-hidden="true">?</span>사용법</button></div></details></div>
+      <div className="studio-header-actions"><select className="table-orientation" aria-label="당구대 방향" title="당구대 방향 선택" value={orientation} disabled={adjusting} onChange={event => setOrientation(event.target.value as TableOrientation)}><option value="auto">자동</option><option value="landscape">가로</option><option value="portrait">세로</option></select>{browserFullscreenButton}<button className="sound-toggle" aria-label={soundEnabled ? '소리 끄기' : '소리 켜기'} aria-pressed={soundEnabled} title={soundEnabled ? '소리 끄기' : '소리 켜기'} onClick={toggleSound}>{soundEnabled ? <Volume2 size={18}/> : <VolumeX size={18}/>}</button><details className="studio-more" ref={menuRef} onKeyDown={e => { if (e.key === 'Escape') closeMenu(); }}><summary aria-label="더보기"><MoreHorizontal size={21}/><span>더보기</span></summary><div><button onClick={() => openModal('game')}><Trophy size={15}/>{game ? '게임 메뉴' : '게임 모드'}</button><button onClick={() => openModal('save')}><Bookmark size={15}/>배치 저장</button><button disabled={!!game} onClick={() => openModal('saved')}><Bookmark size={15}/>저장한 배치 <small>{saved.length}</small></button><button onClick={share}><Share2 size={15}/>배치 공유</button><button disabled={!!game} onClick={() => { closeMenu(); const index = ((presetIndex ?? -1) + 1) % presets[mode].length; loadPreset(mode, index); setToast(presets[mode][index].name); }}><RotateCcw size={15}/>다른 연습 배치</button><button onClick={() => openModal('position')} disabled={locked || !!game}><span className="menu-question" aria-hidden="true">↔</span>공 위치 미세 조정</button><button disabled={!!game} onClick={() => openModal('table')}><Settings2 size={15}/>샷 · 테이블 설정</button><button onClick={() => openModal('help')}><span className="menu-question" aria-hidden="true">?</span>사용법</button></div></details></div>
     </header>
     <main className="studio-main"><h1 className="sr-only">당구대에서 배우는 당구 연습실</h1>
 
-      {game && <SoloGamePanel game={game} records={gameRecords} onMenu={() => openModal('game')}/>}
+      {game && (game.kind === 'versus' ? <VersusGamePanel game={game} onMenu={() => openModal('game')}/> : <SoloGamePanel game={game} records={gameRecords} onMenu={() => openModal('game')}/>)}
       <div className={`practice-grid studio-practice-grid table-only-workspace ${expanded ? 'is-fullscreen' : ''} ${recommendationsOpen ? 'has-recommendations' : ''}`}>
-        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="game-trigger" onClick={() => openModal('game')} aria-label={game ? '게임 메뉴' : '혼자 도전'}><Trophy size={16}/><span>{game ? '게임' : '혼자 도전'}</span></button><button className="recommendation-trigger" aria-label="추천 길" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!game && (!game.assisted || locked) || !!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><button className="help-trigger" onClick={() => openModal('help')} aria-label="사용법" title="공 선택·당점 조절·샷 조작 사용법"><CircleHelp size={16}/><span>사용법</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : game ? '큐를 조준하고 도전하세요' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><button className="randomize-toggle" aria-label="랜덤 배치" title="공 랜덤 배치" disabled={!!game || adjusting || !!strokeMotion} onClick={randomizeBalls}><Shuffle size={17}/></button>{expanded && <button className="fullscreen-recommendation-toggle" aria-label="추천 길" title="추천 길" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!game && (!game.assisted || locked) || adjusting || !!strokeMotion} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={17}/></button>}<button disabled={!!game && !game.assisted} aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!!game || !history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button disabled={!!game} aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button>{expanded && <button className="fullscreen-controls-toggle" aria-label={showFullscreenControls ? '정밀 조절 숨기기' : '정밀 조절 보기'} aria-pressed={showFullscreenControls} aria-controls="precision-controls" title={showFullscreenControls ? '정밀 조절 숨기기' : '정밀 조절 보기'} disabled={adjusting} onClick={() => setShowFullscreenControls(value => !value)}><Settings2 size={18}/></button>}{expanded && <button className="fullscreen-sight-toggle" aria-label={showFullscreenSight ? '타구점뷰 숨기기' : '타구점뷰 보기'} aria-pressed={showFullscreenSight} aria-controls="table-sights" title={showFullscreenSight ? '타구점뷰 숨기기' : '타구점뷰 보기'} disabled={adjusting} onClick={() => setShowFullscreenSight(value => !value)}>{showFullscreenSight ? <Eye size={18}/> : <EyeOff size={18}/>}</button>}<button className="fullscreen-toggle" aria-label={expanded ? '당구대 전용 보기 닫기' : '당구대만 보기'} aria-pressed={expanded} title={expanded ? '당구대 전용 보기 닫기 · Esc' : '당구대만 크게 보기'} disabled={adjusting} onClick={toggleTableFullscreen}>{expanded ? <PanelBottomOpen size={17}/> : <PanelBottomClose size={17}/>}</button>{expanded && browserFullscreenButton}</div></div>
+        <section className="studio-board"><div className="table-toolbar"><div className="table-context"><button className="game-trigger" onClick={() => openModal('game')} aria-label={game ? '게임 메뉴' : '게임 모드'}><Trophy size={16}/><span>게임</span></button><button className="recommendation-trigger" aria-label="추천 길" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!game && (!game.assisted || locked) || !!strokeMotion && !hasShot} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={16}/><span>추천 길</span></button><button className="help-trigger" onClick={() => openModal('help')} aria-label="사용법" title="공 선택·당점 조절·샷 조작 사용법"><CircleHelp size={16}/><span>사용법</span></button><div className="table-status" role="status"><i className={playing ? 'live' : ''}/><span>{hasShot ? progress >= 1 ? `${result?.foul ? '파울' : result?.success ? '득점' : '샷 완료'} · 쿠션 ${result?.cushionCount ?? 0}회` : playing ? '공의 움직임을 관찰하세요' : '이어서 다음 샷을 준비하세요' : strokeMotion ? '타격 준비' : game ? '큐를 조준하고 도전하세요' : '공을 놓고, 큐를 조준하세요'}</span></div></div><div className="table-tools"><button className="randomize-toggle" aria-label="랜덤 배치" title="공 랜덤 배치" disabled={!!game || adjusting || !!strokeMotion} onClick={randomizeBalls}><Shuffle size={17}/></button>{expanded && <button className="fullscreen-recommendation-toggle" aria-label="추천 길" title="추천 길" aria-expanded={recommendationsOpen} aria-controls="recommendation-panel" disabled={!!game && (!game.assisted || locked) || adjusting || !!strokeMotion} onClick={() => setRecommendationsOpen(open => !open)}><Sparkles size={17}/></button>}<button disabled={!!game && !game.assisted} aria-label="궤적 보기" aria-pressed={showPath} onClick={() => setShowPath(v => !v)} title="궤적 보기"><RouteIcon size={17}/></button><button disabled={!!game || !history.length} aria-label="배치 실행 취소" onClick={() => { const previous = history.at(-1); if (previous) { setBalls(previous); setHistory(old => old.slice(0, -1)); } }}><Undo2 size={15}/></button><button disabled={!!game} aria-label="배치 초기화" onClick={() => loadPreset(mode, presetIndex ?? 0)}><RotateCcw size={15}/></button>{expanded && <button className="fullscreen-controls-toggle" aria-label={showFullscreenControls ? '정밀 조절 숨기기' : '정밀 조절 보기'} aria-pressed={showFullscreenControls} aria-controls="precision-controls" title={showFullscreenControls ? '정밀 조절 숨기기' : '정밀 조절 보기'} disabled={adjusting} onClick={() => setShowFullscreenControls(value => !value)}><Settings2 size={18}/></button>}{expanded && <button className="fullscreen-sight-toggle" aria-label={showFullscreenSight ? '타구점뷰 숨기기' : '타구점뷰 보기'} aria-pressed={showFullscreenSight} aria-controls="table-sights" title={showFullscreenSight ? '타구점뷰 숨기기' : '타구점뷰 보기'} disabled={adjusting} onClick={() => setShowFullscreenSight(value => !value)}>{showFullscreenSight ? <Eye size={18}/> : <EyeOff size={18}/>}</button>}<button className="fullscreen-toggle" aria-label={expanded ? '당구대 전용 보기 닫기' : '당구대만 보기'} aria-pressed={expanded} title={expanded ? '당구대 전용 보기 닫기 · Esc' : '당구대만 크게 보기'} disabled={adjusting} onClick={toggleTableFullscreen}>{expanded ? <PanelBottomOpen size={17}/> : <PanelBottomClose size={17}/>}</button>{expanded && browserFullscreenButton}</div></div>
           <BilliardTable gameActive={!!game} onCueSelect={changeCueBall} orientation={orientation} onShoot={runShot} strokeMotion={strokeMotion} adjusting={adjusting} onAdjustingChange={setAdjusting} settings={settings} onCueChange={change => { if (!locked) setSettings(old => ({ ...old, ...change })); }} balls={balls} displayBalls={displayBalls} mode={mode} simulation={result} hasShot={hasShot} pending={pending} playing={playing} showPath={showPath} recommendation={previewRecommendation ?? selectedRecommendation} recommendationPreview={!!previewRecommendation} svgRef={tableRef} onMove={moveBall} onCommit={remember} onSelect={setActiveBall}/>
           {expanded && (hasShot || strokeMotion) && <div className="table-fullscreen-replay" role="group" aria-label="전체 화면 샷 조작">
             <button aria-label={playing ? '일시정지' : progress >= 1 ? '다시 재생' : '계속 재생'} disabled={!playable} onClick={togglePlayback}>{playing ? <Pause size={17}/> : <Play size={17}/>}</button>
@@ -368,21 +388,23 @@ function App() {
       </div>
     </main>
     {toast && <div className="toast" role="status"><Check size={16}/>{toast}</div>}
-    {modal === 'game' && <Modal title={game ? game.finished ? '도전 결과' : '게임 메뉴' : '혼자 도전'} close={() => setModal(null)}>
+    {modal === 'game' && <Modal title={game ? game.finished ? game.kind === 'versus' ? '대전 결과' : '도전 결과' : '게임 메뉴' : '게임 모드'} close={() => setModal(null)}>
+      {!game && <div className="game-kind-options" aria-label="게임 모드 선택"><button type="button" aria-pressed={gameKind === 'solo'} onClick={() => setGameKind('solo')}>혼자 도전</button><button type="button" aria-pressed={gameKind === 'versus'} onClick={() => setGameKind('versus')}>2인 대전</button></div>}
       {game ? <>
-        <div className="solo-result"><Trophy size={30}/><strong>{game.score}<small>점</small></strong><p>{game.mode}구 · {game.innings}이닝 {game.finished ? '완료' : `중 ${game.inning}이닝 진행 중`}</p><p>최고 연속 {game.bestRun}점 · {game.shots}샷 · 최고 기록 {gameRecords[gameRecordKey(game)] ?? 0}점</p></div>
+        {game.kind === 'versus' ? <VersusResult game={game}/> : <div className="solo-result"><Trophy size={30}/><strong>{game.score}<small>점</small></strong><p>{game.mode}구 · {game.innings}이닝 {game.finished ? '완료' : `중 ${game.inning}이닝 진행 중`}</p><p>최고 연속 {game.bestRun}점 · {game.shots}샷 · 최고 기록 {bestGameScore(gameRecords, game)}점</p></div>}
         <div className="solo-menu-actions">{!game.finished && <button className="primary-button" onClick={() => setModal(null)}>계속 도전</button>}<button className="primary-button" onClick={startGame}>{game.finished ? '같은 설정으로 다시 도전' : '처음부터 다시 도전'}</button><button className="square-action" onClick={leaveGame}>연습으로 돌아가기</button></div>
         {!game.finished && <p className="solo-note">다시 시작하거나 연습으로 돌아가면 진행 중인 기록은 저장되지 않아요.</p>}
-      </> : <form className="solo-setup" onSubmit={event => { event.preventDefault(); startGame(); }}>
+      </> : gameKind === 'versus' ? <VersusSetup mode={mode} targets={versusTargets} onTarget={(index, value) => setVersusTargets(previous => { const next: [string, string] = [...previous]; next[index] = value; return next; })} names={playerNames} onName={(index, value) => setPlayerNames(previous => { const next: [string, string] = [...previous]; next[index] = value; return next; })} assisted={gameAssisted} onAssisted={setGameAssisted} onStart={startGame}/> : <form className="solo-setup" onSubmit={event => { event.preventDefault(); startGame(); }}>
         <p className="modal-intro">{mode}구 초구에서 시작해요. 득점하면 계속 치고, 실패하거나 파울이면 다음 이닝으로 넘어가요.</p>
         <label className="field-label" htmlFor="game-innings">도전 이닝 수</label>
         <div className="solo-inning-options">{[5, 10, 20].map(value => <button type="button" key={value} aria-pressed={gameInnings === String(value)} onClick={() => setGameInnings(String(value))}>{value}이닝</button>)}</div>
         <div className="solo-innings-input"><input className="text-input" id="game-innings" aria-describedby="game-innings-hint" type="number" min="1" max="100" step="1" required value={gameInnings} onChange={event => setGameInnings(event.target.value)}/><span>이닝</span></div>
         <p id="game-innings-hint" className="solo-note">1~100이닝 중 직접 입력할 수 있어요.</p>
-        <label className="solo-assistance"><input type="checkbox" checked={gameAssisted} onChange={event => setGameAssisted(event.target.checked)}/><span>추천 길 · 궤적 도움 사용<small>도움 사용 여부와 종목·이닝 수별로 최고 기록을 따로 저장해요.</small></span></label>
-        <p className="solo-note">최고 기록 {gameRecords[gameRecordKey({ mode, innings: Number(gameInnings), assisted: gameAssisted })] ?? 0}점 · 게임 중에는 공 배치·수구·테이블 설정을 고정해요. 모든 공이 멈추면 점수를 집계하고, 다음 샷 버튼으로 진행해요.</p>
+        <label className="solo-assistance"><input type="checkbox" checked={gameAssisted} onChange={event => setGameAssisted(event.target.checked)}/><span>추천 길 · 궤적 도움 사용<small>도움 사용 여부와 종목·이닝 수별로 상위 10위 기록을 따로 저장해요.</small></span></label>
+        <p className="solo-note">최고 기록 {bestGameScore(gameRecords, { mode, innings: Number(gameInnings), assisted: gameAssisted })}점 · 게임 중에는 공 배치·수구·테이블 설정을 고정해요. 모든 공이 멈추면 점수를 집계하고, 다음 샷 버튼으로 진행해요.</p>
         <button className="primary-button" type="submit"><Trophy size={16}/>도전 시작</button>
       </form>}
+      {game?.kind === 'solo' ? <SoloGameRecords records={gameRecords} category={game} currentId={game.finished ? game.id : undefined}/> : !game && gameKind === 'solo' && <SoloGameRecords records={gameRecords} category={{ mode, innings: Number(gameInnings), assisted: gameAssisted }}/>}
     </Modal>}
     {modal === 'save' && <Modal title="배치 저장" close={() => setModal(null)}><p className="modal-intro">공의 위치를 이 브라우저에 저장해요. 타격 설정은 포함하지 않아요.</p><form onSubmit={saveShot}><label className="field-label" htmlFor="shot-name">이름</label><input id="shot-name" className="text-input" value={shotName} maxLength={40} required autoFocus onChange={e => setShotName(e.target.value)}/><button type="submit" className="primary-button studio-save-button"><Bookmark size={15}/>저장하기</button></form></Modal>}
     {modal === 'saved' && <Modal title="저장한 배치" close={() => setModal(null)}>{saved.length ? <div className="saved-list">{saved.map(shot => <div key={shot.id} className="saved-item"><button onClick={() => { setMode(shot.mode); setBalls(shot.balls); setSettings(old => freeSettings(shot.balls, old)); setPresetIndex(null); setHistory([]); setModal(null); }}><span><strong>{shot.name}</strong><small>{shot.mode}구 · {new Date(shot.id).toLocaleDateString('ko-KR')}</small></span><ChevronRight size={16}/></button><button className="icon-button delete-shot" aria-label={`${shot.name} 삭제`} onClick={() => deleteShot(shot.id)}><Trash2 size={15}/></button></div>)}</div> : <div className="saved-empty"><Bookmark size={30}/><h3>아직 저장한 배치가 없어요.</h3><p>더보기에서 배치를 저장할 수 있어요.</p></div>}</Modal>}

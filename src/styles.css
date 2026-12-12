@@ -496,6 +496,54 @@ summary::-webkit-details-marker { display: none; }
 .solo-result p { color: var(--muted); font-size: 12px; }
 .solo-menu-actions { display: grid; gap: 10px; }
 .solo-menu-actions button { min-height: 44px; border-radius: 8px; }
+.solo-records { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--popup-border); }
+.solo-records h3 { font-size: 15px; font-weight: 600; }
+.solo-records>.solo-note { margin: 8px 0 12px; }
+.solo-record-list { list-style: none; margin: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.solo-record-list li { display: flex; align-items: center; gap: 12px; padding: 11px 8px; border-bottom: 1px solid var(--popup-border); border-radius: 6px; }
+.solo-record-list li.is-current { background: #e9d8a112; }
+.solo-record-rank { width: 34px; flex-shrink: 0; font-size: 19px; font-weight: 600; color: var(--accent); text-align: center; }
+.solo-record-rank small { font-size: 10px; margin-left: 2px; }
+.solo-record-detail { display: grid; gap: 5px; min-width: 0; }
+.solo-record-detail strong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.solo-record-detail strong small { font-size: 10px; font-weight: 400; color: var(--accent); }
+.solo-record-detail>span { font-size: 11px; line-height: 1.6; color: var(--popup-muted, var(--muted)); overflow-wrap: anywhere; }
+.solo-records-empty { padding: 16px 0; font-size: 12px; line-height: 1.7; color: var(--popup-muted, var(--muted)); }
+.game-kind-options { display: flex; gap: 8px; margin-bottom: 20px; }
+.game-kind-options button { flex: 1; min-height: 44px; border: 1px solid var(--popup-border); border-radius: 8px; }
+.game-kind-options button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: #e9d8a112; }
+.versus-players { display: flex; flex: 1; gap: 12px; min-width: 0; }
+.versus-player { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 0; max-width: 260px; padding: 6px 10px; border: 1px solid transparent; border-radius: 8px; color: #b5c9ba; }
+.versus-player.is-active { border-color: #e9d8a17a; background: #e9d8a10c; }
+.versus-ball { display: inline-block; width: 13px; height: 13px; flex-shrink: 0; border-radius: 50%; box-shadow: inset -2px -2px 3px #0003; }
+.versus-ball.white { background: #fffdf0; }
+.versus-ball.yellow { background: #f2c950; }
+.versus-player-name { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
+.versus-player-name small { font-size: 10px; color: #b5c9ba; }
+.versus-player>b { flex-shrink: 0; white-space: nowrap; font-size: 25px; color: #f3e5af; margin-left: auto; font-variant-numeric: tabular-nums; }
+.versus-player>b small { font-size: 12px; font-weight: 400; color: #b5c9ba; margin-left: 2px; }
+.versus-name-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.versus-player-setup { min-width: 0; margin: 0; padding: 14px 12px; border: 1px solid var(--popup-border); border-radius: 8px; }
+.versus-player-setup legend { display: flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 11px; line-height: 1.6; }
+.versus-player-setup>.field-label { margin: 0 0 8px; font-size: 11px; }
+.versus-player-setup>input { margin-bottom: 18px; }
+.versus-player-setup .solo-inning-options { gap: 4px; }
+.versus-player-setup .solo-inning-options button { font-size: 11px; padding: 4px; }
+.versus-name-fields input { width: 100%; }
+.versus-result h3 { text-align: center; overflow-wrap: anywhere; max-width: 100%; line-height: 1.5; }
+.versus-result>strong { display: flex; align-items: center; gap: 20px; }
+.versus-result strong small { margin: 0; }
+.versus-result-players { display: grid; width: 100%; gap: 12px; color: var(--popup-text); }
+.versus-result-players>div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+.versus-result-players b { overflow-wrap: anywhere; min-width: 0; }
+.versus-result-players div>span:last-child { color: var(--popup-muted, var(--muted)); }
+@media (max-width: 620px) {
+  .versus-scoreboard .versus-players { flex-basis: 100%; gap: 6px; }
+  .versus-player { padding: 5px 7px; gap: 7px; max-width: none; }
+  .versus-player-name { font-size: 11px; }
+  .versus-player>b { font-size: 21px; }
+  .versus-name-fields { grid-template-columns: minmax(0, 1fr); }
+}
 .is-game.is-table-fullscreen .solo-scoreboard { z-index: 11; }
 @media (max-width: 700px) {
   .solo-scoreboard { flex-wrap: wrap; gap: 2px 14px; padding: 5px 12px; }
