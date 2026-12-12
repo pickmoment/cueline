@@ -25,7 +25,7 @@ describe('independent stroke bias', () => {
   it('reaches the exact solver cue speed at impact for every bias and power', () => {
     for (const bias of [-100, -40, 0, 40, 100]) for (const power of [5, 50, 100]) {
       const profile = createStrokeProfile({ ...setStrokeBias(defaultShot, bias), power });
-      const before = sampleStroke(profile, profile.impactAt - 1e-8);
+      const before = sampleStroke(profile, profile.impactAt - profile.forwardSeconds * 1e-9);
       expect(before.speed).toBeCloseTo(cueSpeedForPower(power), 5);
       expect(before.offset).toBeCloseTo(profile.readyGap, 6);
       expect(sampleStroke(profile, profile.impactAt).offset).toBeCloseTo(profile.readyGap, 8);

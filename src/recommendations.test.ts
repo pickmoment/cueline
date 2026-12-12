@@ -3,6 +3,7 @@ import { presets } from './engine';
 import { defaultShot, simulateShot } from './simulation';
 import { findRecommendedShots } from './recommendations';
 import { selectCueBall } from './cueBall';
+import { classifyKisses, kissRank } from './kisses';
 import { defaultPhysics } from './physics';
 describe('physically verified recommended routes', () => {
   for (const mode of ['3', '4'] as const) for (const preset of presets[mode]) {
@@ -11,10 +12,13 @@ describe('physically verified recommended routes', () => {
       expect(result.checked).toBeLessThanOrEqual(1600);
       expect(result.shots.length).toBeGreaterThan(0);
       expect(result.shots.length).toBeLessThanOrEqual(3);
+      expect(result.shots.map(shot => kissRank(shot.kiss.kind))).toEqual(result.shots.map(shot => kissRank(shot.kiss.kind)).sort((a, b) => a - b));
       for (const shot of result.shots) {
         const replay = simulateShot(preset.balls, mode, shot.settings);
         expect(replay.success).toBe(true);
         expect(replay.foul).toBe(false);
+        const scoringHit = replay.events.find(event => event.kind === 'ball' && event.ballId === replay.objectHits[1])!;
+        expect(shot.kiss).toEqual(classifyKisses(replay.ballCollisions, replay.frames[0].balls, scoringHit.time));
         expect(Math.hypot(shot.settings.tipX, shot.settings.tipY)).toBeLessThanOrEqual(.55000001);
         if (mode === '3') expect(shot.cushionCount).toBeGreaterThanOrEqual(3);
         expect(shot.points[0].x).toBeCloseTo(preset.balls[0].x, 7);

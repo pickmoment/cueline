@@ -1,9 +1,17 @@
+import { kissLabel } from './kisses';
 import type { RecommendedShot } from './recommendations';
 import { recommendationLesson } from './routeLesson';
 import { beginnerRouteSteps, cueTipName, overlapDescription } from './billiardLanguage';
 export default function RecommendationLesson({ shot, onTheory }: { shot: RecommendedShot; onTheory: () => void }) {
   const lesson = recommendationLesson(shot), steps = beginnerRouteSteps(shot);
   return <div className="recommendation-lesson"><h3>이 길은 이렇게 쳐보세요</h3>
+    <details className="recommendation-system-details recommendation-kisses"><summary>{kissLabel(shot.kiss.kind)} · 충돌 확인</summary>
+      {shot.kiss.kind === 'none' ? <p>시뮬레이션이 끝날 때까지 수구의 목적구 재접촉이나 목적구끼리의 충돌이 없어요.</p> : <>
+        {[{ title: '득점 전 키스', events: shot.kiss.beforeScore }, { title: '득점 후 키스', events: shot.kiss.afterScore }].filter(group => group.events.length).map(group => <section key={group.title}><h4>{group.title}</h4><ul>{group.events.map((event, index) => <li key={index}>{event.time.toFixed(2)}초 · {event.labels.join(' ↔ ')}</li>)}</ul></section>)}
+        {shot.kiss.kind === 'after-score' && <p>득점까지는 키스가 없고, 득점한 뒤 공이 다시 부딪혀요.</p>}
+      </>}
+      <p className="beginner-note">수구가 각 목적구에 처음 닿는 접촉은 정상 타격으로 봐요. 키스는 수구의 재접촉과 목적구끼리의 충돌을 구분한 것으로, 이 길은 키스까지 계산해 득점을 확인했어요.</p>
+    </details>
     <ol className="beginner-shot-steps">
       <li><strong>1. 내 공이 움직일 순서를 보세요</strong><p>먼저 맞힐 곳은 <b>{steps[0]?.kind === 'ball' ? steps[0].label : '테두리 벽'}</b>입니다. 아래 순서대로 공과 벽을 거쳐 두 번째 공에 닿는 길이에요.</p><ol className="beginner-contact-order" aria-label="추천 길 접촉 순서">{steps.map(step => <li key={step.number} className={step.kind}><b>{step.number}</b>{step.label}</li>)}</ol><p className="beginner-note">당구대에 표시된 경로의 같은 번호를 따라가며 확인하세요.</p></li>
       <li><strong>2. 내 공의 칠 위치와 힘을 확인하세요</strong><p>큐로 칠 곳은 <b>{cueTipName(shot.settings.tipX, shot.settings.tipY)}</b>, 힘은 <b>100 중 {shot.settings.power}</b>예요. 타구점 화면에서는 {overlapDescription(shot.actualThickness)} 맞힐 예정이에요. 예상 겹침은 <b>{Math.round(shot.actualThickness * 100)}%</b>예요.</p></li>

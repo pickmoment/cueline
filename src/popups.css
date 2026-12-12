@@ -224,3 +224,10 @@
 .recommendation-panel.is-compact>.billiard-basics>summary { min-height: 36px; padding: 4px 0; font-size: 11px; }
 .recommendation-panel.is-compact>footer { margin-top: 4px; padding-top: 8px; font-size: 11px; line-height: 1.6; }
 .recommendation-panel.is-compact>footer small { font-size: 10px; line-height: 1.5; }
+
+.recommendation-badge.kiss-badge.is-none { color: #b8dbb2; background: #74ae7220; }
+.recommendation-badge.kiss-badge.is-before-score { color: #f0c389; background: #d5934924; }
+.recommendation-badge.kiss-badge.is-after-score { color: #bdcbe0; background: #809ec31c; }
+.recommendation-kisses section { margin: 12px 0; }
+.recommendation-kisses h4 { font-size: 12px; }
+.recommendation-kisses ul { padding-left: 18px; color: var(--popup-text); line-height: 1.8; font-size: 12px; font-variant-numeric: tabular-nums; }

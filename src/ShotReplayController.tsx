@@ -4,6 +4,7 @@ import type { ShotSimulation } from './simulation';
 import { replaySummary } from './replaySummary';
 
 type Props = {
+  gameActive?: boolean; nextDisabled?: boolean; nextLabel?: string;
   mode: Mode; result: ShotSimulation | null; hasShot: boolean; playing: boolean; playable: boolean;
   progress: number; speed: number; onReset: () => void; onNext: () => void;
   onTogglePlayback: () => void; onSeek: (progress: number) => void; onSpeed: (speed: number) => void;
@@ -23,8 +24,8 @@ export default function ShotReplayController(p: Props) {
     </section>
     <section className="replay-player" aria-label="샷 재생">
       <div className="replay-player-heading"><output aria-label="재생 시간">{summary.elapsed.toFixed(1)}<span> / {(p.result?.duration ?? 0).toFixed(1)}초</span></output><label className="replay-speed">배속<select aria-label="재생 속도" value={p.speed} onChange={e => p.onSpeed(+e.target.value)}>{[.5, 1, 2, 4, 8].map(n => <option key={n} value={n}>{n}×</option>)}</select></label></div>
-      <div className="replay-timeline"><button className="replay-play" disabled={!p.playable} aria-label={playLabel} onClick={p.onTogglePlayback}>{p.playing ? <Pause size={19}/> : summary.complete ? <RotateCcw size={19}/> : <Play size={19} fill="currentColor"/>}</button><input aria-label="재생 위치" type="range" min="0" max="1" step=".001" value={p.progress} disabled={!p.hasShot || !p.playable} onChange={e => p.onSeek(+e.target.value)}/></div>
+      <div className="replay-timeline"><button className="replay-play" disabled={!p.playable} aria-label={playLabel} onClick={p.onTogglePlayback}>{p.playing ? <Pause size={19}/> : summary.complete ? <RotateCcw size={19}/> : <Play size={19} fill="currentColor"/>}</button><input aria-label="재생 위치" type="range" min="0" max="1" step=".001" value={p.progress} disabled={!p.hasShot || !p.playable || p.gameActive} onChange={e => p.onSeek(+e.target.value)}/></div>
     </section>
-    <div className="replay-actions" role="group" aria-label="샷 후 동작"><button className="replay-next" aria-label="이어서 치기" title="현재 위치에서 새 샷" disabled={!p.hasShot || !p.playable} onClick={p.onNext}><Crosshair size={18}/><span><strong>이어서 치기</strong><small>현재 위치에서 새 샷</small></span></button><button className="replay-reset" aria-label="원위치" title="샷 시작 배치로" onClick={p.onReset}><RotateCcw size={17}/><span><strong>원위치</strong><small>샷 시작 배치로</small></span></button></div>
+    <div className="replay-actions" role="group" aria-label="샷 후 동작"><button className="replay-next" aria-label={p.nextLabel ?? "이어서 치기"} title={p.gameActive ? "공이 멈춘 최종 배치에서 다음 샷" : "현재 위치에서 새 샷"} disabled={!p.hasShot || !p.playable || p.nextDisabled} onClick={p.onNext}><Crosshair size={18}/><span><strong>{p.nextLabel ?? "이어서 치기"}</strong><small>{p.gameActive ? "공이 멈춘 배치에서" : "현재 위치에서 새 샷"}</small></span></button>{!p.gameActive && <button className="replay-reset" aria-label="원위치" title="샷 시작 배치로" onClick={p.onReset}><RotateCcw size={17}/><span><strong>원위치</strong><small>샷 시작 배치로</small></span></button>}</div>
   </section>;
 }

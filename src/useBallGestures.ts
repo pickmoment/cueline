@@ -9,6 +9,7 @@ type Gesture = {
   start: Point; tip: Point;
 };
 type Props = {
+  positionLocked?: boolean;
   balls: Ball[]; mode: Mode; settings: ShotSettings; disabled: boolean;
   svgRef: RefObject<SVGSVGElement | null>; rootRef: RefObject<HTMLDivElement | null>;
   onMove: (id: string, point: Point) => void; onCommit: (original: Ball[]) => void;
@@ -26,7 +27,7 @@ export default function useBallGestures(p: Props) {
   useEffect(() => {
     clearTimer();
     if (gesture.current) { gesture.current = null; setTipPosition(null); p.onAdjustingChange(false); }
-  }, [p.disabled, p.mode, p.onAdjustingChange]);
+  }, [p.disabled, p.positionLocked, p.mode, p.onAdjustingChange]);
 
   function start(event: PointerEvent<SVGGElement>, ball: Ball) {
     if (p.disabled || gesture.current || event.button !== 0) return;
@@ -62,6 +63,7 @@ export default function useBallGestures(p: Props) {
     }
     if (current.kind === 'pending') {
       if (Math.hypot(delta.x, delta.y) <= BALL_DRAG_SLOP) return;
+      if (p.positionLocked) return;
       clearTimer(); current.kind = 'move';
     }
     const matrix = p.svgRef.current?.getScreenCTM(); if (!matrix) return;

@@ -42,8 +42,11 @@ describe('first-contact live prediction', () => {
   it('does not invent contact when the cue ball stops short', () => {
     const balls = presets['3'][0].balls.map(b => ({ ...b }));
     Object.assign(balls[0], { x: 100, y: 250 }); Object.assign(balls[1], { x: 900, y: 250 }); Object.assign(balls[2], { x: 500, y: 400 });
-    const result = simulateFirstContact(balls, '3', { ...defaultShot, power: 5, tipX: 0, tipY: 0, thickness: 1 });
+    const settings = { ...defaultShot, power: 5, tipX: 0, tipY: 0, thickness: 1 };
+    const result = simulateFirstContact(balls, '3', settings);
     expect(result.events).toEqual([]);
-    expect(result.duration).toBeLessThan(5);
+    const full = simulateShot(balls, '3', settings);
+    // Full playback rounds its duration up to a solver tick; preview solves the stop time directly.
+    expect(Math.abs(result.duration - full.duration)).toBeLessThanOrEqual(1 / full.diagnostics.solverHz + 1e-9);
   });
 });

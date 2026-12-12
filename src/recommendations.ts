@@ -1,6 +1,7 @@
 import { distance, findRoutes, R, type Ball, type Mode, type Point } from './engine';
+import { classifyKisses, kissRank, type KissSummary } from './kisses';
 import { simulateShot, type ShotSettings, type ShotSimulation } from './simulation';
-export type RecommendedShot = { id: string; settings: ShotSettings; points: Point[]; contacts: { point: Point; label: string; railPoint?: Point; kind: 'ball' | 'cushion' }[]; firstLabel: string; secondLabel: string; actualThickness: number; cushionCount: number; score: number };
+export type RecommendedShot = { kiss: KissSummary; id: string; settings: ShotSettings; points: Point[]; contacts: { point: Point; label: string; railPoint?: Point; kind: 'ball' | 'cushion' }[]; firstLabel: string; secondLabel: string; actualThickness: number; cushionCount: number; score: number };
 export type SearchProgress = { checked: number; shots: RecommendedShot[] };
 type Candidate = { settings: ShotSettings; loss: number };
 const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n));
@@ -40,10 +41,11 @@ function recommendation(result: ShotSimulation, settings: ShotSettings, id: stri
   const frames = result.frames.filter(f => f.time <= second.time + 1e-8);
   const contacts = events.map(event => ({ point: event.position ?? result.frames.find(f => f.time >= event.time - 1e-8)!.balls[0], label: event.label, railPoint: event.railPosition, kind: event.kind }));
   const score = result.cushionCount * (result.cushionCount >= 3 ? 6 : 10) + settings.power * .12 + Math.hypot(settings.tipX, settings.tipY) * 25 + (1 - settings.thickness) * 12 + second.time;
-  return { id, settings, points: frames.filter((f, i) => f.collision || i % 3 === 0 || i === frames.length - 1).map(f => ({ x: f.balls[0].x, y: f.balls[0].y })), contacts, firstLabel: first.label, secondLabel: second.label, actualThickness: first.impact?.thickness ?? settings.thickness, cushionCount: result.cushionCount, score };
+  const kiss = classifyKisses(result.ballCollisions, result.frames[0].balls, second.time);
+  return { kiss, id, settings, points: frames.filter((f, i) => f.collision || i % 3 === 0 || i === frames.length - 1).map(f => ({ x: f.balls[0].x, y: f.balls[0].y })), contacts, firstLabel: first.label, secondLabel: second.label, actualThickness: first.impact?.thickness ?? settings.thickness, cushionCount: result.cushionCount, score };
 }
 function distinct(a: RecommendedShot, b: RecommendedShot) {
-  return a.firstLabel !== b.firstLabel || a.contacts.filter(c => c.kind === 'cushion').map(c => c.label).join() !== b.contacts.filter(c => c.kind === 'cushion').map(c => c.label).join() || Math.abs(a.settings.thickness - b.settings.thickness) > .18 || Math.hypot(a.settings.tipX - b.settings.tipX, a.settings.tipY - b.settings.tipY) > .35;
+  return a.kiss.kind !== b.kiss.kind || a.firstLabel !== b.firstLabel || a.contacts.filter(c => c.kind === 'cushion').map(c => c.label).join() !== b.contacts.filter(c => c.kind === 'cushion').map(c => c.label).join() || Math.abs(a.settings.thickness - b.settings.thickness) > .18 || Math.hypot(a.settings.tipX - b.settings.tipX, a.settings.tipY - b.settings.tipY) > .35;
 }
 /** Bounded deterministic search. Only shots that pass the same full solver as playback are returned. */
 export function findRecommendedShots(balls: Ball[], mode: Mode, base: ShotSettings, options: { maxChecks?: number; onProgress?: (progress: SearchProgress) => void } = {}): SearchProgress {
@@ -59,11 +61,11 @@ export function findRecommendedShots(balls: Ball[], mode: Mode, base: ShotSettin
     const loss = result.success && !result.foul ? -100 : missLoss(result, mode);
     const candidate = { settings, loss }; seen.set(key, candidate);
     leaders.push(candidate); leaders.sort((a, b) => a.loss - b.loss); leaders = leaders.slice(0, 24);
-    if (result.success && !result.foul && !result.truncated) {
+    if (result.success && !result.foul && !result.truncated && !result.diagnostics.iterationLimits) {
       const next = recommendation(result, settings, `recommendation-${checked}`);
       const similar = shots.findIndex(old => !distinct(old, next));
       if (similar < 0) shots.push(next); else if (next.score < shots[similar].score) shots[similar] = next;
-      shots.sort((a, b) => a.score - b.score); shots = shots.slice(0, 3);
+      shots.sort((a, b) => kissRank(a.kiss.kind) - kissRank(b.kiss.kind) || a.score - b.score); shots = shots.slice(0, 3);
     }
     if (checked % 24 === 0) options.onProgress?.({ checked, shots });
     return candidate;

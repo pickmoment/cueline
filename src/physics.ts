@@ -16,8 +16,8 @@ export type PhysicsParams = {
 };
 export const TABLE_LENGTH = 2.84, TABLE_WIDTH = 1.42, BALL_RADIUS = .0615 / 2, BALL_MASS = .210, GRAVITY = 9.81;
 export const defaultPhysics: PhysicsParams = {
-  // Maintained, relatively fast carom cloth; an explicit baseline, not a measured table.
-  slidingFriction: .20, rollingFriction: .008, spinDeceleration: 10.9,
+  // Maintained, fast carom cloth; an explicit baseline, not a measured table.
+  slidingFriction: .20, rollingFriction: .005, spinDeceleration: 10.9,
   ballRestitution: .95, ballFrictionScale: 1, cushionRestitution: .85,
   cushionFriction: .15, cushionHeightRatio: 1.27, cueMass: .54, cueEndMass: .006,
   solverHz: 360,
@@ -39,7 +39,12 @@ export function physicsParams(input?: Partial<PhysicsParams>): PhysicsParams {
 export function stationaryBall(x: number, y: number): RigidBall {
   return { x, y, vx: 0, vy: 0, wx: 0, wy: 0, wz: 0, q: { w: 1, x: 0, y: 0, z: 0 } };
 }
-export const cueSpeedForPower = (power: number) => .25 + 3.75 * Math.pow(Math.max(0, Math.min(100, power)) / 100, 1.3);
+/** Keep the practice range unchanged; smoothly open up a full-power stroke above 75%. */
+export function cueSpeedForPower(power: number) {
+  const fraction = Math.max(0, Math.min(100, power)) / 100;
+  const strong = Math.max(0, (fraction - .75) / .25);
+  return .25 + 3.75 * Math.pow(fraction, 1.3) + 6 * strong * strong * (3 - 2 * strong);
+}
 export function strikeBall(ball: RigidBall, dx: number, dy: number, tipX: number, tipY: number, power: number, params: PhysicsParams) {
   const norm = Math.hypot(tipX, tipY), scale = norm > .55 ? .55 / norm : 1;
   const a = tipX * scale, b = tipY * scale;

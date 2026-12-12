@@ -4,7 +4,8 @@ import type { Ball, Point } from './engine';
 import { cueLayout } from './cueLayout';
 import { cueTipName } from './billiardLanguage';
 import type { ShotSettings } from './simulation';
-import { cueControlAnchor, tableControlPosition } from './tableControlPosition';
+import { shotButtonPosition } from './tableControlPosition';
+import { strokeBias, strokeLabel } from './strokes';
 import { shotButtonDrag, type ShotDragAxis } from './shotButtonGesture';
 
 type Props = { adjusting: boolean; balls: Ball[]; settings: ShotSettings; svgRef: RefObject<SVGSVGElement | null>; disabled: boolean; onChange: (change: Partial<ShotSettings>) => void; onAdjustingChange: (active: boolean) => void; onShoot: () => void };
@@ -66,7 +67,7 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
           }
         }
       });
-      const next = tableControlPosition(rect.width, rect.height, cueControlAnchor(cuePoint, buttPoint), obstacles, { width: 52, height: 68 });
+      const next = shotButtonPosition(rect.width, rect.height, cuePoint, buttPoint, aimPoint, obstacles);
       setPosition(old => old && Math.hypot(next.x - old.x, next.y - old.y) < .5 ? old : next);
     };
     const observer = new ResizeObserver(update); observer.observe(root);
@@ -76,6 +77,7 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
     update();
     return () => { observer.disconnect(); transforms.disconnect(); };
   }, [balls, settings, svgRef, adjusting, pressed]);
+  const strokeText = strokeBias(settings) === 0 ? '중립 0' : strokeLabel(settings);
   const AdjustmentIcon = dragAxis === 'aim' ? MoveHorizontal : dragAxis === 'power' ? MoveVertical : Move;
   return <button ref={ref} className={`table-shoot-button ${dragAxis || adjustmentMode ? 'is-dragging' : ''}`} style={{ left: position?.x ?? 0, top: position?.y ?? 0, visibility: position ? 'visible' : 'hidden' }} data-drag-axis={dragAxis ?? undefined} disabled={disabled && !pressed}
     onPointerDown={event => {
@@ -95,7 +97,7 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
     }}
     onPointerMove={moveDrag} onPointerUp={finishDrag} onPointerCancel={finishDrag} onLostPointerCapture={finishDrag}
     onContextMenu={event => event.preventDefault()}
-    onClick={event => { if (gesture.current || disabled || (event.detail > 0 && suppressClick.current)) return; onShoot(); }} aria-label="치기" aria-description={`당점 ${cueTipName(settings.tipX, settings.tipY)}, 타격 힘 ${settings.power}%. 길게 누르면 조정 모드. 상하로 힘 조절, 좌우로 방향 조절. 짧게 누르면 치기.`} title={`당점 ${cueTipName(settings.tipX, settings.tipY)} · 힘 ${settings.power}% · 길게 눌러 조정 · 상하로 힘 · 좌우로 방향 · 짧게 눌러 치기`}>
+    onClick={event => { if (gesture.current || disabled || (event.detail > 0 && suppressClick.current)) return; onShoot(); }} aria-label="치기" aria-description={`당점 ${cueTipName(settings.tipX, settings.tipY)}, 타격 힘 ${settings.power}%, 스트로크 ${strokeLabel(settings)}. 길게 누르면 조정 모드. 상하로 힘 조절, 좌우로 방향 조절. 짧게 누르면 치기.`} title={`당점 ${cueTipName(settings.tipX, settings.tipY)} · 힘 ${settings.power}% · 스트로크 ${strokeLabel(settings)} · 길게 눌러 조정 · 상하로 힘 · 좌우로 방향 · 짧게 눌러 치기`}>
     <svg className="shot-power-ring" viewBox="0 0 52 52" fill="none" aria-hidden="true">
       <circle className="shot-power-track" cx="26" cy="26" r="24.5"/>
       <circle className="shot-power-value" cx="26" cy="26" r="24.5" pathLength="100" strokeDasharray={`${settings.power} 100`} transform="rotate(-90 26 26)"/>
@@ -112,5 +114,6 @@ export default function TableShotControls({ adjusting, balls, settings, svgRef, 
       <circle className="shot-tip-dot" cx={26 + settings.tipX * 24} cy={26 - settings.tipY * 24} r="3.3" fill="#d95640" stroke="#fffdf0" strokeWidth="1.5"/>
     </svg>
     <span className="shot-power-number" aria-hidden="true">{settings.power}%</span>
+    <span className="shot-stroke-number" aria-hidden="true">{strokeText}</span>
   </button>;
 }

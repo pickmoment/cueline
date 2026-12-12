@@ -3,7 +3,7 @@ import { recommendationLesson } from './routeLesson';
 import type { RecommendedShot } from './recommendations';
 import { defaultShot } from './simulation';
 import { systemTableLayout } from './systems';
-const base: RecommendedShot = { id: 'test', settings: defaultShot, points: [], contacts: [], firstLabel: '빨간 공', secondLabel: '노란 공', actualThickness: .5, cushionCount: 0, score: 0 };
+const base: RecommendedShot = { kiss: { kind: 'none', beforeScore: [], afterScore: [] }, id: 'test', settings: defaultShot, points: [], contacts: [], firstLabel: '빨간 공', secondLabel: '노란 공', actualThickness: .5, cushionCount: 0, score: 0 };
 describe('route-specific system explanation', () => {
   it('reads D, F and T from the same Corner-5 scale on a valid long-short-long route', () => {
     const layout = systemTableLayout(50, 20);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import reference from './fixtures/pooltool-reference.json';
-import { advanceClothBall, clothCollisionTime, clothCushionTime, clothMotion, applyCloth, BALL_MASS, BALL_RADIUS, collisionTime, contactSlip, defaultPhysics, driftBall, GRAVITY, kineticEnergy, motionState, resolveBallCollision, resolveCushion, stationaryBall, strikeBall } from './physics';
+import { advanceClothBall, clothCollisionTime, clothCushionTime, clothMotion, applyCloth, BALL_MASS, BALL_RADIUS, collisionTime, contactSlip, cueSpeedForPower, defaultPhysics, driftBall, GRAVITY, kineticEnergy, motionState, resolveBallCollision, resolveCushion, stationaryBall, strikeBall } from './physics';
 const setBody = (v: number[], w: number[]) => Object.assign(stationaryBall(1, .6), { vx: v[0], vy: v[1], wx: w[0], wy: w[1], wz: w[2] });
 const compare = (actual: number[], expected: number[]) => actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 10));
 
@@ -83,6 +83,17 @@ describe('physical invariants and analytic solutions', () => {
 });
 
 describe('phase-aware cloth travel and accelerated contact', () => {
+  it('uses the fast-cloth baseline for a longer, physically decelerating roll', () => {
+    const fast = stationaryBall(0, 0), previous = stationaryBall(0, 0);
+    for (const ball of [fast, previous]) { ball.vx = .5; ball.wy = .5 / BALL_RADIUS; }
+    advanceClothBall(fast, 20, defaultPhysics);
+    advanceClothBall(previous, 20, { ...defaultPhysics, rollingFriction: .008 });
+    expect(fast.x).toBeCloseTo(2.54842, 5);
+    expect(previous.x).toBeCloseTo(1.59276, 5);
+    expect(fast.x / previous.x).toBeCloseTo(1.6, 10);
+    expect(motionState(fast)).toBe('stationary');
+    expect(kineticEnergy(fast)).toBe(0);
+  });
   it('stops at the analytical rolling distance even across a long time interval', () => {
     const ball = stationaryBall(.2, .4);
     ball.vx = .5; ball.wy = .5 / BALL_RADIUS;
@@ -95,8 +106,8 @@ describe('phase-aware cloth travel and accelerated contact', () => {
   it('integrates sliding → rolling → stopping identically with coarse and fine steps', () => {
     const a = stationaryBall(.2, .4), b = stationaryBall(.2, .4);
     Object.assign(a, { vx: 1.8, vy: .3, wx: 5, wy: -20, wz: 40 }); Object.assign(b, a, { q: { ...a.q } });
-    advanceClothBall(a, 20, defaultPhysics);
-    for (let i = 0; i < 2000; i++) advanceClothBall(b, .01, defaultPhysics);
+    advanceClothBall(a, 40, defaultPhysics);
+    for (let i = 0; i < 4000; i++) advanceClothBall(b, .01, defaultPhysics);
     expect(a.x).toBeCloseTo(b.x, 9); expect(a.y).toBeCloseTo(b.y, 9);
     expect(motionState(a)).toBe('stationary'); expect(motionState(b)).toBe('stationary');
   });
@@ -120,5 +131,20 @@ describe('phase-aware cloth travel and accelerated contact', () => {
     const t = clothCushionTime(ball.x, ball.vx, m.ax, 2.84 - BALL_RADIUS, 1, .1);
     advanceClothBall(ball, t, defaultPhysics);
     expect(ball.x).toBeCloseTo(2.84 - BALL_RADIUS, 11);
+  });
+});
+
+
+describe('power range calibration', () => {
+  it('preserves the practice range and smoothly extends the strong-shot range', () => {
+    for (const power of [0, 5, 25, 50, 75]) {
+      expect(cueSpeedForPower(power)).toBeCloseTo(.25 + 3.75 * (power / 100) ** 1.3, 12);
+    }
+    expect(cueSpeedForPower(100)).toBe(10);
+    expect(cueSpeedForPower(150)).toBe(10);
+    expect(cueSpeedForPower(-10)).toBe(.25);
+    for (let power = 1; power <= 100; power++) expect(cueSpeedForPower(power)).toBeGreaterThan(cueSpeedForPower(power - 1));
+    expect(cueSpeedForPower(75.001) - cueSpeedForPower(75)).toBeLessThan(.0001);
+    expect(cueSpeedForPower(100) - cueSpeedForPower(99.999)).toBeLessThan(.0001);
   });
 });

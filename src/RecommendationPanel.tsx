@@ -1,3 +1,4 @@
+import { kissLabel } from './kisses';
 import type { ReactNode } from 'react';
 import { ArrowRight, Check, ChevronRight, LoaderCircle, RotateCcw, Sparkles, X } from 'lucide-react';
 import RecommendationLesson from './RecommendationLesson';
@@ -14,7 +15,7 @@ export default function RecommendationPanel({ children, onTheory, shots, checked
       <button className="recommendation-inspect" disabled={pending} aria-label={`${index + 1}번 추천 길 미리보기`} aria-pressed={previewed} onClick={() => onPreview(previewed ? null : shot)}>
         <span className="recommendation-number">{applied ? <Check size={14}/> : index + 1}</span>
         <span className="recommendation-copy">
-          <span className="recommendation-card-title"><strong>{shot.firstLabel}<ArrowRight size={12}/>{shot.secondLabel}</strong><span className="recommendation-badge">{shot.cushionCount}쿠션</span></span>
+          <span className="recommendation-card-title"><strong>{shot.firstLabel}<ArrowRight size={12}/>{shot.secondLabel}</strong><span className="recommendation-badge">{shot.cushionCount}쿠션</span><span className={`recommendation-badge kiss-badge is-${shot.kiss.kind}`}>{kissLabel(shot.kiss.kind)}</span></span>
           <span className="recommendation-metrics"><span>두께 <b>{Math.round(shot.actualThickness * 100)}%</b></span><span title="당점">{cueTipName(shot.settings.tipX, shot.settings.tipY)}</span><span>힘 <b>{shot.settings.power}</b></span></span>
         </span>
       </button>

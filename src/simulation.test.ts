@@ -178,3 +178,71 @@ describe('analytical flight precision at the mobile solver rate', () => {
     }
   });
 });
+
+
+describe('fast-cloth default shot travel', () => {
+  it('extends actual cue-ball travel with the same shot impulse and cushion response', () => {
+    const balls: Ball[] = [
+      { id: 'cue', x: 100, y: 150, color: '#fffdf0', label: '내 공' },
+      { id: 'red', x: 500, y: 400, color: '#ee6558', label: '빨간 공' },
+      { id: 'yellow', x: 850, y: 400, color: '#f2c950', label: '노란 공' },
+    ];
+    const settings = { ...defaultShot, aimMode: 'free' as const, cueAngle: 0 };
+    const fast = simulateShot(balls, '3', settings);
+    const previous = simulateShot(balls, '3', { ...settings, physics: { ...defaultShot.physics!, rollingFriction: .008 } });
+    expect(fast.diagnostics.initialBallSpeed).toBe(previous.diagnostics.initialBallSpeed);
+    expect(pathLength(fast.traces[0].points)).toBeGreaterThan(pathLength(previous.traces[0].points));
+    expect(fast.duration).toBeGreaterThan(previous.duration);
+    expect(fast.truncated).toBe(false);
+    expect(fast.diagnostics.iterationLimits).toBe(0);
+  });
+});
+
+
+describe('full-power three-circuit calibration', () => {
+  const balls: Ball[] = [
+    { id: 'cue', x: 500, y: 250, color: '#fffdf0', label: '내 공' },
+    { id: 'red', x: 40, y: 480, color: '#ee6558', label: '빨간 공' },
+    { id: 'yellow', x: 960, y: 480, color: '#f2c950', label: '노란 공' },
+  ];
+  const settings = { ...defaultShot, aimMode: 'free' as const, cueAngle: 18, power: 100, tipX: 0, tipY: 0 };
+  it('circulates all four rails three times when object balls take no energy', () => {
+    const result = simulateShot(balls, '3', settings);
+    expect(result.objectHits).toEqual([]);
+    const rails = result.events.filter(event => event.kind === 'cushion').map(event => event.label);
+    expect(rails).toEqual(Array.from({ length: 3 }, () => ['오른쪽', '아래', '왼쪽', '위']).flat());
+    const metres = pathLength(result.traces[0].points) * 2.84 / 1000;
+    expect(metres).toBeGreaterThan(17);
+    expect(metres).toBeLessThan(18);
+    expect(result.truncated).toBe(false);
+    expect(result.diagnostics.iterationLimits).toBe(0);
+  });
+  it('still loses cue-ball travel when a full contact transfers energy to the object ball', () => {
+    const radians = settings.cueAngle * Math.PI / 180;
+    const obstructed = balls.map(ball => ball.id === 'red' ? { ...ball, x: 500 + 150 * Math.cos(radians), y: 250 + 150 * Math.sin(radians) } : ball);
+    const clear = simulateShot(balls, '3', settings);
+    const hit = simulateShot(obstructed, '3', settings);
+    expect(hit.events[0]).toMatchObject({ kind: 'ball', ballId: 'red' });
+    expect(hit.events[0].impact!.thickness).toBeCloseTo(1, 8);
+    expect(pathLength(hit.traces[0].points)).toBeLessThan(pathLength(clear.traces[0].points) * .75);
+    expect(hit.truncated).toBe(false);
+  });
+});
+
+
+describe('all-ball collision records for kiss detection', () => {
+  it('records object-object impacts as well as the cue contacts used for scoring', () => {
+    const balls: Ball[] = [
+      { id: 'cue', x: 100, y: 250, color: '#fff', label: '내 공' },
+      { id: 'red', x: 400, y: 250, color: '#f00', label: '빨간 공' },
+      { id: 'yellow', x: 650, y: 250, color: '#ff0', label: '노란 공' },
+    ];
+    const result = simulateShot(balls, '3', { ...defaultShot, aimMode: 'free', cueAngle: 0 });
+    expect(result.ballCollisions.length).toBe(result.soundEvents.filter(event => event.kind === 'ball').length);
+    expect(result.ballCollisions.some(event => event.ballIds.includes('red') && event.ballIds.includes('yellow'))).toBe(true);
+    expect(result.ballCollisions.filter(event => event.ballIds.includes('cue')).length).toBe(result.events.filter(event => event.kind === 'ball').length);
+    for (const collision of result.ballCollisions) {
+      expect(Number.isFinite(collision.position.x) && Number.isFinite(collision.position.y)).toBe(true);
+    }
+  });
+});

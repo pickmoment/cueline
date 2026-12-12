@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cueAngleFromPoint, cueDragHeading, cuePullPower, cueRoom, normalizeCueAngle } from './cueControls';
+import { cueAngleFromPoint, cueDragHeading, cuePullPower, cueStrokeBias, cueRoom, normalizeCueAngle } from './cueControls';
 import { aimedThickness, defaultShot, shotDirection } from './simulation';
 import { presets } from './engine';
 describe('cue gestures', () => {
@@ -40,5 +40,20 @@ describe('cue gestures', () => {
       expect(geometry.thickness).toBeCloseTo(.25, 6);
       expect(geometry.side).toBe(cutSide);
     }
+  });
+});
+
+
+describe('cue handle stroke adjustment', () => {
+  it('uses upward travel for follow and downward travel for cut', () => {
+    expect(cueStrokeBias(0, 200, 165)).toBe(35);
+    expect(cueStrokeBias(0, 200, 235)).toBe(-35);
+    expect(cueStrokeBias(-30, 200, 245)).toBe(-75);
+    expect(cueStrokeBias(40, 200, 200)).toBe(40);
+  });
+  it('clamps at both stroke limits and allows reversing direction from the starting bias', () => {
+    expect(cueStrokeBias(90, 200, 160)).toBe(100);
+    expect(cueStrokeBias(-90, 200, 240)).toBe(-100);
+    expect(cueStrokeBias(90, 200, 220)).toBe(70);
   });
 });

@@ -41,9 +41,11 @@ describe('on-table sight', () => {
     expect(sight.predicted).toBe(false);
   });
   it('does not present an unachievable contact as a predicted hit when power is too low', () => {
-    const input = { ...settings, power: 5 }, result = simulateShot(balls, '3', input);
+    // Keep the target beyond the stopping distance on the faster default cloth.
+    const distantBalls = balls.map(ball => ball.id === 'red' ? { ...ball, x: 800 } : ball);
+    const input = { ...settings, power: 5 }, result = simulateShot(distantBalls, '3', input);
     expect(result.events).toHaveLength(0);
-    const sight = buildSight(balls, input, result, false);
+    const sight = buildSight(distantBalls, input, result, false);
     expect(sight.short).toBe(true);
     expect(sight.predicted).toBe(false);
   });

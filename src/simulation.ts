@@ -3,11 +3,12 @@ import { TABLE_LENGTH, TABLE_WIDTH, BALL_RADIUS, advanceClothBall, clothCollisio
 
 export type ShotSettings = { strokeBias?: number; aimMode: 'object' | 'cushion' | 'free'; cueAngle?: number; cushionWall: 'top' | 'bottom' | 'left' | 'right'; cushionPosition: number; targetId: string; thickness: number; cutSide: -1 | 1; tipX: number; tipY: number; power: number; physics?: PhysicsParams };
 export type ShotEvent = { time: number; kind: 'cushion' | 'ball'; label: string; ballId?: string; position?: Point; railPosition?: Point; impact?: { thickness: number; side: -1 | 1 } };
+export type BallCollision = { time: number; ballIds: [string, string]; position: Point };
 export type ShotSoundEvent = { time: number; kind: 'ball' | 'cushion'; speed: number };
 export type MotionBall = Ball & { rotation?: Quaternion; motion?: ReturnType<typeof motionState>; speed?: number };
 export type ShotFrame = { time: number; balls: MotionBall[]; collision?: boolean };
 export type AimFeedback = { status: 'hit' | 'miss' | 'blocked' | 'short'; thickness: number | null; side: -1 | 1; firstBallLabel?: string };
-export type ShotSimulation = { aimFeedback: AimFeedback | null; frames: ShotFrame[]; events: ShotEvent[]; soundEvents: ShotSoundEvent[]; traces: { id: string; color: string; points: Point[] }[]; duration: number; aim: Point; cushionCount: number; objectHits: string[]; success: boolean; foul: boolean; truncated: boolean; diagnostics: { solverHz: number; collisionCount: number; iterationLimits: number; initialBallSpeed: number; initialCueSpeed: number; squirtDegrees: number } };
+export type ShotSimulation = { aimFeedback: AimFeedback | null; frames: ShotFrame[]; events: ShotEvent[]; ballCollisions: BallCollision[]; soundEvents: ShotSoundEvent[]; traces: { id: string; color: string; points: Point[] }[]; duration: number; aim: Point; cushionCount: number; objectHits: string[]; success: boolean; foul: boolean; truncated: boolean; diagnostics: { solverHz: number; collisionCount: number; iterationLimits: number; initialBallSpeed: number; initialCueSpeed: number; squirtDegrees: number } };
 export const defaultShot: ShotSettings = { strokeBias: 0, aimMode: 'object', cushionWall: 'bottom', cushionPosition: 60, targetId: 'red', thickness: .5, cutSide: 1, tipX: 0, tipY: 0, power: 50, physics: defaultPhysics };
 
 export function shotDirection(balls: Ball[], settings: ShotSettings) {
@@ -84,7 +85,7 @@ export function simulateShot(balls: Ball[], mode: Mode, settings: ShotSettings):
   const state = balls.map(ball => stationaryBall(ball.x * scale, (H - ball.y) * scale));
   const initial = strikeBall(state[0], dir.x, -dir.y, settings.tipX, settings.tipY, settings.power, params);
   const snapshot = (): MotionBall[] => state.map((body, i) => ({ ...balls[i], x: Math.max(R, Math.min(W - R, body.x / scale)), y: Math.max(R, Math.min(H - R, H - body.y / scale)), rotation: { ...body.q }, motion: motionState(body), speed: Math.hypot(body.vx, body.vy) }));
-  const frames: ShotFrame[] = [{ time: 0, balls: snapshot() }], events: ShotEvent[] = [], soundEvents: ShotSoundEvent[] = [], objectHits: string[] = [];
+  const frames: ShotFrame[] = [{ time: 0, balls: snapshot() }], events: ShotEvent[] = [], ballCollisions: BallCollision[] = [], soundEvents: ShotSoundEvent[] = [], objectHits: string[] = [];
   let cushions = 0, cushionCount = 0, foul = false, success = false, time = 0, collisionCount = 0, iterationLimits = 0;
   const dt = 1 / params.solverHz, maxTime = 60, maxSteps = params.solverHz * maxTime;
   const recordFrame = (at: number, collision = false) => {
@@ -140,6 +141,7 @@ export function simulateShot(balls: Ball[], mode: Mode, settings: ShotSettings):
         }
       } else {
         const b = state[contact.j];
+        ballCollisions.push({ time: at, ballIds: [balls[contact.i].id, balls[contact.j].id], position: { x: (a.x + b.x) / (2 * scale), y: H - (a.y + b.y) / (2 * scale) } });
         const incomingX = a.vx - b.vx, incomingY = a.vy - b.vy;
         const speed = Math.hypot(incomingX, incomingY);
         soundEvents.push({ time: at, kind: 'ball', speed: Math.max(0, (incomingX * (b.x - a.x) + incomingY * (b.y - a.y)) / (2 * BALL_RADIUS)) });
@@ -170,5 +172,5 @@ export function simulateShot(balls: Ball[], mode: Mode, settings: ShotSettings):
     if (!moving) break;
   }
   const traces = balls.map((ball, i) => ({ id: ball.id, color: ball.color, points: frames.filter((frame, index) => frame.collision || index % 3 === 0 || index === frames.length - 1).map(frame => ({ x: frame.balls[i].x, y: frame.balls[i].y })) }));
-  return { aimFeedback: describeAim(balls, settings, frames, events), frames, events, soundEvents, traces, duration: time, aim, cushionCount: objectHits.length === 2 ? cushionCount : cushions, objectHits, success: success && !foul, foul, truncated: time >= maxTime, diagnostics: { solverHz: params.solverHz, collisionCount, iterationLimits, initialBallSpeed: initial.ballSpeed, initialCueSpeed: initial.cueSpeed, squirtDegrees: initial.squirtDegrees } };
+  return { aimFeedback: describeAim(balls, settings, frames, events), frames, events, ballCollisions, soundEvents, traces, duration: time, aim, cushionCount: objectHits.length === 2 ? cushionCount : cushions, objectHits, success: success && !foul, foul, truncated: time >= maxTime, diagnostics: { solverHz: params.solverHz, collisionCount, iterationLimits, initialBallSpeed: initial.ballSpeed, initialCueSpeed: initial.cueSpeed, squirtDegrees: initial.squirtDegrees } };
 }

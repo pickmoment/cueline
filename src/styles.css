@@ -468,3 +468,62 @@ summary::-webkit-details-marker { display: none; }
   .is-table-fullscreen .practice-grid.has-recommendations { flex-direction: column; }
   .is-table-fullscreen .practice-grid.has-recommendations>.recommendation-panel { flex: 0 0 40%; width: calc(100% - 16px); max-height: 40%; margin: 0 8px 8px; }
 }
+
+/* Solo challenge keeps the table and its existing controls in the same workspace. */
+.studio-main { flex-direction: column; }
+.game-trigger { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; color: var(--accent); white-space: nowrap; }
+.solo-scoreboard { display: flex; align-items: center; gap: 24px; flex-shrink: 0; padding: 6px 28px; border-bottom: 1px solid #e9d8a126; background: #20382c; }
+.solo-game-title { display: flex; align-items: center; gap: 9px; color: var(--accent); min-height: 44px; text-align: left; white-space: nowrap; }
+.solo-game-title span { display: grid; gap: 3px; }
+.solo-game-title small { font-size: 10px; color: var(--muted); }
+.solo-stats { display: flex; align-items: center; gap: 28px; font-variant-numeric: tabular-nums; }
+.solo-stats>span { display: flex; align-items: center; gap: 8px; color: #b5c9ba; font-size: 11px; white-space: nowrap; }
+.solo-stats b { font-size: 22px; color: #f3e5af; }
+.solo-stats b small { font-size: 12px; color: var(--muted); }
+.solo-setup .modal-intro { margin-bottom: 24px; }
+.solo-inning-options { display: flex; gap: 8px; margin-bottom: 12px; }
+.solo-inning-options button { flex: 1; min-height: 44px; border: 1px solid var(--popup-border); border-radius: 8px; }
+.solo-inning-options button[aria-pressed=true] { color: var(--accent); border-color: var(--accent); background: #e9d8a112; }
+.solo-innings-input { display: flex; align-items: center; gap: 10px; }
+.solo-innings-input input { width: 120px; }
+.solo-note { color: var(--popup-muted, var(--muted)); font-size: 12px; line-height: 1.7; margin: 10px 0 18px; }
+.solo-assistance { display: flex; gap: 10px; align-items: flex-start; margin: 22px 0; line-height: 1.6; cursor: pointer; }
+.solo-assistance input { accent-color: var(--accent); width: 18px; height: 18px; flex-shrink: 0; }
+.solo-assistance small { display: block; color: var(--muted); font-size: 11px; }
+.solo-setup>.primary-button { width: 100%; min-height: 46px; }
+.solo-result { display: grid; justify-items: center; gap: 12px; padding: 10px 0 24px; color: var(--accent); }
+.solo-result>strong { font-size: 54px; font-variant-numeric: tabular-nums; }
+.solo-result strong small { font-size: 18px; margin-left: 6px; }
+.solo-result p { color: var(--muted); font-size: 12px; }
+.solo-menu-actions { display: grid; gap: 10px; }
+.solo-menu-actions button { min-height: 44px; border-radius: 8px; }
+.is-game.is-table-fullscreen .solo-scoreboard { z-index: 11; }
+@media (max-width: 700px) {
+  .solo-scoreboard { flex-wrap: wrap; gap: 2px 14px; padding: 5px 12px; }
+  .solo-game-title { font-size: 11px; gap: 6px; }
+  .solo-stats { flex: 1; justify-content: space-around; gap: 8px; }
+  .solo-stats>span { flex-direction: column; gap: 0; font-size: 9px; }
+  .solo-stats b { font-size: 18px; }
+  .game-trigger { font-size: 11px; padding: 0 4px; }
+  .is-game .table-status { display: none; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .solo-scoreboard { padding: 0 12px; gap: 16px; min-height: 42px; }
+  .solo-stats b { font-size: 17px; }
+  .solo-stats { gap: 16px; }
+  .solo-game-title { min-height: 38px; }
+}
+
+@media (max-width: 700px) {
+  .game-trigger span { display: none; }
+  .game-trigger { width: 32px; justify-content: center; flex-shrink: 0; }
+}
+
+.cue-stroke-adjustment { position: absolute; z-index: 9; display: grid; gap: 8px; width: 168px; padding: 12px; border: 1px solid #e9d8a166; border-radius: 10px; color: #f3e5af; background: #163528ee; box-shadow: 0 4px 16px #071c2544; pointer-events: none; text-align: center; }
+.cue-stroke-adjustment strong { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cue-stroke-adjustment span { font-size: 11px; color: #b5c9ba; }
+.cue-power-handle.is-stroke-adjusting { filter: drop-shadow(0 0 5px #e9d8a1); }
+
+.shot-stroke-number { position: absolute; top: 68px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 100px; padding: 0 4px; border-radius: 6px; background: #132e22cc; font-size: 10px; line-height: 12px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; color: #c1d1b2; pointer-events: none; }
+
+.table-shoot-button:disabled { opacity: .7; }

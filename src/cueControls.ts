@@ -20,3 +20,8 @@ export function cueRoom(cue: Point, dir: Point) {
 export function cueAssistHeading(startAngle: number, startX: number, currentX: number, fine = false) {
   return normalizeCueAngle(startAngle + (currentX - startX) * (fine ? .1 : .5));
 }
+
+/** Stroke uses screen-space vertical travel so rotation and table scale do not change its feel. */
+export function cueStrokeBias(startBias: number, startY: number, currentY: number) {
+  return Math.max(-100, Math.min(100, Math.round(startBias + startY - currentY)));
+}

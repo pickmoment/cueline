@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cueControlAnchor, tableControlPosition } from './tableControlPosition';
+import { cueControlAnchor, shotButtonPosition, tableControlPosition } from './tableControlPosition';
 
 describe('on-table control placement', () => {
   it('keeps the shoot button and stroke presets inside portrait and landscape stages', () => {
@@ -66,5 +66,45 @@ describe('cue-side shoot button', () => {
       expect(position.x + 52).toBeLessThanOrEqual(302);
       expect(position.y + 52).toBeLessThanOrEqual(546);
     }
+  });
+});
+
+
+describe('shoot button drag clearance', () => {
+  it('reserves room to drag in every direction at all screen edges and corners', () => {
+    for (const [width, height] of [[308, 552], [556, 250], [1280, 580]]) {
+      for (const cue of [
+        { x: 0, y: 0 }, { x: width, y: 0 }, { x: 0, y: height }, { x: width, y: height },
+        { x: width / 2, y: 0 }, { x: width / 2, y: height }, { x: 0, y: height / 2 }, { x: width, y: height / 2 },
+      ]) {
+        const direction = { x: width / 2 - cue.x, y: height / 2 - cue.y };
+        const length = Math.hypot(direction.x, direction.y);
+        const butt = { x: cue.x - direction.x / length * 100, y: cue.y - direction.y / length * 100 };
+        const aim = { x: cue.x + direction.x / length * 90, y: cue.y + direction.y / length * 90 };
+        const position = shotButtonPosition(width, height, cue, butt, aim, [cue]);
+        expect(position.x).toBeGreaterThanOrEqual(48);
+        expect(position.y).toBeGreaterThanOrEqual(48);
+        expect(position.x + 52).toBeLessThanOrEqual(width - 48);
+        expect(position.y + 84).toBeLessThanOrEqual(height - 48);
+      }
+    }
+  });
+  it('avoids a long cue shaft even when neither handle is near the preferred button', () => {
+    const cue = { x: 350, y: 250 }, butt = { x: 100, y: 250 }, aim = { x: 450, y: 250 };
+    const preferred = cueControlAnchor(cue, butt);
+    // Another ball blocks the normal anchor and would previously push the button onto the cue.
+    const position = shotButtonPosition(600, 500, cue, butt, aim, [cue, preferred]);
+    const overlapsShaft = position.x < 450 && position.x + 52 > 100 && position.y < 250 && position.y + 84 > 250;
+    expect(overlapsShaft).toBe(false);
+    const dx = Math.max(position.x - preferred.x, 0, preferred.x - position.x - 52);
+    const dy = Math.max(position.y - preferred.y, 0, preferred.y - position.y - 68);
+    expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(30);
+  });
+  it('reduces the drag reserve on a very short stage while keeping the whole control visible', () => {
+    const position = shotButtonPosition(180, 120, { x: 0, y: 0 }, { x: -100, y: 0 }, { x: 90, y: 0 }, []);
+    expect(position.x).toBeGreaterThanOrEqual(6);
+    expect(position.y).toBeGreaterThanOrEqual(6);
+    expect(position.x + 52).toBeLessThanOrEqual(174);
+    expect(position.y + 84).toBeLessThanOrEqual(114);
   });
 });
