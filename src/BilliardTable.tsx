@@ -41,7 +41,6 @@ export default function BilliardTable({ gameActive, onCueSelect, orientation, on
       <circle cx={ball.x} cy={ball.y} r={hitRadius} fill="transparent"/><circle className="ball-focus-ring" cx={ball.x} cy={ball.y} r="20" fill="none" stroke="#ecedc2" strokeWidth="1" strokeDasharray="3 4" opacity={ball.id === 'cue' && !hasShot ? .7 : 0}/><circle className="ball-body" cx={ball.x} cy={ball.y} r={R} fill={`url(#${ball.id.startsWith('red') ? 'redBall' : ball.color === '#f2c950' ? 'yellowBall' : 'whiteBall'})`} filter="url(#ballShadow)"/>
       {hasShot && ball.rotation && !ball.id.startsWith('red') && rotatedSpots(ball.rotation).map((spot, i) => <circle key={i} cx={ball.x + spot.x * R * .9} cy={ball.y - spot.y * R * .9} r={1.5 * Math.sqrt(spot.z)} fill="#c85a4c" opacity=".85" pointerEvents="none"/>)}
       {mode === '4' && ball.id.startsWith('red') && <text x={ball.x} y={ball.y + 4} textAnchor="middle" fill="#fff8df" fontSize="11" fontWeight="600" pointerEvents="none">{ball.id === 'red' ? 'A' : 'B'}</text>}
-      {ball.id === 'cue' && !hasShot && <g className="cue-ball-label"><circle cx={ball.x} cy={ball.y} r="2" fill="#978f6d" opacity=".7"/><rect x={ball.x - 23} y={ball.y + 25} width="46" height="21" rx="10" fill="#173f30" fillOpacity=".8"/><text x={ball.x} y={ball.y + 39} fill="#e1e8cd" fontSize="10" textAnchor="middle">내 공</text></g>}
     </g>)}
   </svg>
     {!locked && gesture.tipPosition && <TableTipPicker position={gesture.tipPosition} color={balls[0].color} settings={settings}/>}

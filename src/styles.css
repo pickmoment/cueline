@@ -221,7 +221,6 @@ summary::-webkit-details-marker { display: none; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 .is-rotated .diamond-number { transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); }
-.is-rotated .cue-ball-label { display: none; }
 
 @media (orientation: landscape) and (max-height: 340px) {
   .shot-controller { --lens-height: 74px; gap: 4px 10px; }
