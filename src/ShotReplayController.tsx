@@ -2,16 +2,20 @@ import { ChevronDown, Crosshair, Pause, Play, RotateCcw } from 'lucide-react';
 import type { Mode } from './engine';
 import type { ShotSimulation } from './simulation';
 import { replaySummary } from './replaySummary';
+import { canScoreShot } from './game';
+import { shotPenalty, shotPoints, type GameRules } from './gameRules';
 
 type Props = {
-  gameActive?: boolean; nextDisabled?: boolean; nextLabel?: string;
+  gameRules?: GameRules; gameActive?: boolean; nextDisabled?: boolean; nextLabel?: string;
   mode: Mode; result: ShotSimulation | null; hasShot: boolean; playing: boolean; playable: boolean;
   progress: number; speed: number; onReset: () => void; onNext: () => void;
   onTogglePlayback: () => void; onSeek: (progress: number) => void; onSpeed: (speed: number) => void;
 };
 export default function ShotReplayController(p: Props) {
   const summary = replaySummary(p.result, p.mode, p.progress, p.hasShot);
-  const phase = summary.verdict ?? (!p.hasShot ? p.playing ? '타격 준비' : '준비 일시정지' : p.playing ? '재생 중' : '일시정지');
+  const penalty = p.gameRules && summary.complete && p.result && canScoreShot(p.result) ? shotPenalty(p.mode, p.result, p.gameRules) : null;
+  const points = p.gameRules && summary.complete && p.result && canScoreShot(p.result) ? shotPoints(p.mode, p.result, p.gameRules) : 0;
+  const phase = penalty ? `${penalty} · 1점 감점 (최저 0점)` : points === 2 ? '뱅크샷 · 2점 득점' : summary.verdict ?? (!p.hasShot ? p.playing ? '타격 준비' : '준비 일시정지' : p.playing ? '재생 중' : '일시정지');
   const playLabel = p.playing ? '일시정지' : summary.complete ? '다시 재생' : '계속 재생';
   return <section className="replay-workspace" aria-label="샷 재생 컨트롤러">
     <section className="replay-summary" aria-label="샷 정보">

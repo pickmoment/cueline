@@ -1,13 +1,15 @@
-import { gameRecordKey, type GameRecords, type SoloGame } from './game';
+import { GameRulesSummary } from './GameRulesControls';
+import { gameRecordKey, type GameRecords, type GameCategory } from './game';
 
 export default function SoloGameRecords({ records, category, currentId }: {
-  records: GameRecords; category: Pick<SoloGame, 'mode' | 'innings' | 'assisted'>; currentId?: string;
+  records: GameRecords; category: GameCategory; currentId?: string;
 }) {
   const validInnings = Number.isInteger(category.innings) && category.innings >= 1 && category.innings <= 100;
   const entries = records[gameRecordKey(category)] ?? [];
   return <section className="solo-records" aria-label="혼자 도전 상위 10위 기록">
     <h3>상위 10위 기록</h3>
     <p className="solo-note">{category.mode}구 · {validInnings ? `${category.innings}이닝` : '이닝 미선택'} · 도움 {category.assisted ? '켬' : '끔'}</p>
+    {category.rules && <GameRulesSummary mode={category.mode} rules={category.rules}/>}
     {!validInnings ? <p className="solo-records-empty">1~100이닝을 입력하면 기록을 볼 수 있어요.</p> : entries.length ? <>
       <ol className="solo-record-list">{entries.map((record, index) => <li key={record.id} className={record.id === currentId ? 'is-current' : undefined}>
         <span className="solo-record-rank">{index + 1}<small>위</small></span>

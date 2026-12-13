@@ -2,10 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bestGameScore, createSoloGame, gameRecordKey, readGameRecords, recordCompletedGame, settleSoloShot, type GameRecords } from './game';
 import { defaultShot, simulateShot, type ShotSimulation } from './simulation';
 import { presets } from './engine';
+import { legacyGameRules } from './gameRules';
 
 const base = simulateShot(presets['3'][0].balls, '3', defaultShot);
-const miss = { ...base, success: false, foul: false };
-const score = { ...base, success: true, foul: false };
+const miss = { ...base, success: false, foul: false, objectHits: ['red'] };
+const score = { ...base, success: true, foul: false, objectHits: ['red', 'red2'] };
 afterEach(() => vi.unstubAllGlobals());
 
 describe('solo challenge rules', () => {
@@ -66,7 +67,7 @@ describe('solo challenge rules', () => {
     const records = readGameRecords();
     expect(Object.keys(records)).toEqual(['3:7:solo', '4:100:assisted']);
     expect(records['3:7:solo']).toEqual([{ id: 'legacy:3:7:solo', score: 5, completedAt: null, bestRun: null, shots: null }]);
-    expect(bestGameScore(records, createSoloGame('4', 100, true))).toBe(12);
+    expect(bestGameScore(records, createSoloGame('4', 100, true, legacyGameRules))).toBe(12);
     vi.stubGlobal('localStorage', { getItem: () => { throw Error('unavailable'); } });
     expect(readGameRecords()).toEqual({});
   });

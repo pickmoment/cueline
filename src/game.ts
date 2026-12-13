@@ -1,14 +1,15 @@
 import type { Mode } from './engine';
 import type { ShotSimulation } from './simulation';
+import { defaultGameRules, legacyGameRules, gameRulesKey, shotPoints, type GameRules } from './gameRules';
 
 export type SoloGame = {
   id: string; kind: 'solo';
-  mode: Mode; assisted: boolean; innings: number; inning: number;
+  mode: Mode; assisted: boolean; rules: GameRules; innings: number; inning: number;
   score: number; run: number; bestRun: number; shots: number; lastShot: number; finished: boolean;
 };
-export function createSoloGame(mode: Mode, innings: number, assisted: boolean): SoloGame {
+export function createSoloGame(mode: Mode, innings: number, assisted: boolean, rules: GameRules = defaultGameRules): SoloGame {
   const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  return { id, kind: 'solo', mode, assisted, innings: Math.max(1, Math.min(100, Math.round(innings) || 10)), inning: 1, score: 0, run: 0, bestRun: 0, shots: 0, lastShot: 0, finished: false };
+  return { id, kind: 'solo', mode, assisted, rules: { ...rules }, innings: Math.max(1, Math.min(100, Math.round(innings) || 10)), inning: 1, score: 0, run: 0, bestRun: 0, shots: 0, lastShot: 0, finished: false };
 }
 export function canScoreShot(result: ShotSimulation) {
   return !result.truncated && result.diagnostics.iterationLimits === 0;
@@ -16,9 +17,10 @@ export function canScoreShot(result: ShotSimulation) {
 /** A replay keeps its shot id, so a completed shot can only count once. */
 export function settleSoloShot(game: SoloGame, result: ShotSimulation, shotId: number): SoloGame {
   if (game.finished || shotId <= game.lastShot || !canScoreShot(result)) return game;
-  const scored = result.success && !result.foul;
-  const run = scored ? game.run + 1 : 0;
-  return { ...game, score: game.score + (scored ? 1 : 0), run, bestRun: Math.max(game.bestRun, run),
+  const points = shotPoints(game.mode, result, game.rules);
+  const scored = points > 0;
+  const run = scored ? game.run + points : 0;
+  return { ...game, score: Math.max(0, game.score + points), run, bestRun: Math.max(game.bestRun, run),
     shots: game.shots + 1, lastShot: shotId,
     inning: !scored && game.inning < game.innings ? game.inning + 1 : game.inning,
     finished: !scored && game.inning === game.innings };
@@ -27,9 +29,9 @@ export type GameRecord = {
   id: string; score: number; completedAt: number | null; bestRun: number | null; shots: number | null;
 };
 export type GameRecords = Record<string, GameRecord[]>;
-type GameCategory = Pick<SoloGame, 'mode' | 'innings' | 'assisted'>;
+export type GameCategory = Pick<SoloGame, 'mode' | 'innings' | 'assisted'> & { rules?: GameRules };
 export function gameRecordKey(game: GameCategory) {
-  return `${game.mode}:${game.innings}:${game.assisted ? 'assisted' : 'solo'}`;
+  return `${game.mode}:${game.innings}:${game.assisted ? 'assisted' : 'solo'}${gameRulesKey(game.mode, game.rules ?? legacyGameRules)}`;
 }
 function topTen(records: GameRecord[]) {
   const ids = new Set<string>();
@@ -54,8 +56,8 @@ function validRecord(value: unknown): value is GameRecord {
   const record = value as GameRecord;
   return typeof record.id === 'string' && record.id.length > 0 && record.id.length <= 128 && nonnegativeInteger(record.score)
     && (record.completedAt === null || nonnegativeInteger(record.completedAt) && record.completedAt <= 8.64e15)
-    && (record.bestRun === null || nonnegativeInteger(record.bestRun) && record.bestRun <= record.score)
-    && (record.shots === null || nonnegativeInteger(record.shots) && record.shots >= record.score);
+    && (record.bestRun === null || nonnegativeInteger(record.bestRun) && (record.shots === null || record.bestRun <= record.shots * 2))
+    && (record.shots === null || nonnegativeInteger(record.shots) && record.shots * 2 >= record.score);
 }
 export function readGameRecords(): GameRecords {
   try {
@@ -63,7 +65,7 @@ export function readGameRecords(): GameRecords {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     const records: GameRecords = {};
     for (const [key, saved] of Object.entries(value)) {
-      if (!/^[34]:(?:[1-9]\d?|100):(solo|assisted)$/.test(key)) continue;
+      if (!/^[34]:(?:[1-9]\d?|100):(solo|assisted)(?::rules-[01]{3})?$/.test(key)) continue;
       if (nonnegativeInteger(saved)) {
         records[key] = [{ id: `legacy:${key}`, score: saved, completedAt: null, bestRun: null, shots: null }];
       } else if (Array.isArray(saved)) {

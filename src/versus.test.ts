@@ -5,8 +5,8 @@ import { selectCueBall, selectedCueColor } from './cueBall';
 import { advanceVersusTurn, createVersusGame, settleVersusShot, versusCueColor } from './versus';
 
 const base = simulateShot(presets['3'][0].balls, '3', defaultShot);
-const miss = { ...base, success: false, foul: false };
-const score = { ...base, success: true, foul: false };
+const miss = { ...base, success: false, foul: false, objectHits: ['red'] };
+const score = { ...base, success: true, foul: false, objectHits: ['red', 'red2'] };
 const newGame = () => createVersusGame('3', [3, 3], false, ['하나', '둘']);
 
 describe('local two player match', () => {

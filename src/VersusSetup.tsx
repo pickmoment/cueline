@@ -1,14 +1,18 @@
 import { Trophy } from 'lucide-react';
 import type { Mode } from './engine';
 import type { VersusGame } from './versus';
+import GameRulesControls from './GameRulesControls';
+import type { GameRules } from './gameRules';
 
-export function VersusSetup({ mode, targets, onTarget, names, onName, assisted, onAssisted, onStart }: {
+export function VersusSetup({ rules, onRules, mode, targets, onTarget, names, onName, assisted, onAssisted, onStart }: {
+  rules: GameRules; onRules: (rules: GameRules) => void;
   mode: Mode; targets: [string, string]; onTarget: (index: 0 | 1, value: string) => void;
   names: [string, string]; onName: (index: 0 | 1, value: string) => void;
   assisted: boolean; onAssisted: (value: boolean) => void; onStart: () => void;
 }) {
   return <form className="solo-setup" onSubmit={event => { event.preventDefault(); onStart(); }}>
     <p className="modal-intro">한 기기에서 번갈아 치는 {mode}구 대전이에요. 각자 자신의 목표 점수에 먼저 도달하면 승리해요.</p>
+    <GameRulesControls mode={mode} rules={rules} onChange={onRules}/>
     <div className="versus-name-fields">{([0, 1] as const).map(index => <fieldset key={index} className="versus-player-setup">
       <legend><i className={`versus-ball ${index === 0 ? 'white' : 'yellow'}`}/>{index === 0 ? '플레이어 1 · 흰 공 · 선공' : '플레이어 2 · 노란 공'}</legend>
       <label className="field-label" htmlFor={`versus-player-${index}`}>플레이어 {index + 1} 이름</label>
@@ -19,7 +23,7 @@ export function VersusSetup({ mode, targets, onTarget, names, onName, assisted, 
     </fieldset>)}</div>
     <p id="versus-target-hint" className="solo-note">목표 점수는 플레이어별로 1~100점 중 다르게 정할 수 있어요.</p>
     <label className="solo-assistance"><input type="checkbox" checked={assisted} onChange={event => onAssisted(event.target.checked)}/><span>추천 길 · 궤적 도움 사용<small>두 플레이어에게 같은 도움 설정을 적용해요.</small></span></label>
-    <p className="solo-note">득점하면 계속 치고, 실패·파울이면 차례를 넘겨요. 점수 차감이나 후공의 마지막 공격 없이 자신의 목표 점수 도달 즉시 끝나요. 공이 모두 멈추면 집계하고, 다음 샷 버튼으로 진행해요.</p>
+    <p className="solo-note">득점하면 계속 치고, 실패·파울이면 차례를 넘겨요. 후공의 마지막 공격 없이 자신의 목표 점수 도달 즉시 끝나요. 공이 모두 멈추면 집계하고, 다음 샷 버튼으로 진행해요.</p>
     <button className="primary-button" type="submit"><Trophy size={16}/>대전 시작</button>
     <p className="solo-note">진행 중인 대전은 새로고침·종료 시 저장되지 않아요.</p>
   </form>;
